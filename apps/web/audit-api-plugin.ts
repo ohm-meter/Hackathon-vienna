@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Connect, Plugin } from "vite";
 // Relative import on purpose: bundled into the Vite config (node built-ins only).
 import { AuditRejected, appendAudit, readAudit } from "../../packages/agent/src/audit";
-import { decisionPrecondition } from "./src/lib/audit-client";
+import { decisionPrecondition, loggedStatus } from "./src/lib/audit-client";
 import { parseDecisionRequest, parseExportRequest } from "./src/lib/audit-client";
 import { localReadRequest, sameOriginRequest } from "./src/lib/inbox-upload";
 
@@ -142,20 +142,20 @@ export function auditApiPlugin(repoRoot: string): Plugin {
         if (report.createdAt !== d.reportCreatedAt) {
           return reply(res, 409, { ok: false, reason: "stale_report" });
         }
-        // Checked under the audit lock: red invoices cannot be proposed, and
-        // `from` must be the last logged status of this exact report.
+        // Checked under the audit lock: red invoices cannot be proposed, no
+        // no-op; `from` is the last logged status of this exact report.
         const entry = await appendAudit(
           repoRoot,
-          {
+          (entries) => ({
             type: "decision",
             reportId: report.id,
             file: report.sourceFile,
             reportCreatedAt: report.createdAt,
             verdict: report.verdict,
-            from: d.from,
+            from: loggedStatus(report, entries), // never the browser's claim
             to: d.to,
             reviewer: d.reviewer,
-          },
+          }),
           undefined,
           (entries) => decisionPrecondition(d, report, entries),
         );

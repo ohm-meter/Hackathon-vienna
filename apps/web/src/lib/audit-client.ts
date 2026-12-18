@@ -54,24 +54,17 @@ export function parseExportRequest(body: unknown): { rows: number; reviewer: str
 
 const SOFTENABLE = new Set<string>(CONFIGURABLE_CHECKS.map((c) => c.id));
 
+type LoggedEntry = { type: string; reportId?: string; reportCreatedAt?: string; to?: string };
+
 /**
- * Server-side rules for a decision, evaluated under the audit lock:
- * - no-op transitions are refused
- * - proposing is refused when any failed check is locked red (same rule as
- *   the desk: only configurable checks may be softened to orange)
- * - `from` must equal the last logged status for this exact report version
- *   (or awaiting_human when none), so the history has no gaps or forks
+ * The status this exact report version has in the audit log: the `to` of
+ * its last decision, else awaiting_human. The server uses this as `from`
+ * (never the browser's claim), so the history has no gaps or forks.
  */
-export function decisionPrecondition(
-  d: DecisionRequest,
-  report: { id: string; createdAt: string; checks: { id: string; status: string }[] },
-  entries: { type: string; reportId?: string; reportCreatedAt?: string; to?: string }[],
-): string | null {
-  if (d.from === d.to) return "no_change";
-  if (d.to === "proposed") {
-    const red = report.checks.some((c) => c.status === "fail" && !SOFTENABLE.has(c.id));
-    if (red) return "red_cannot_be_proposed";
-  }
+export function loggedStatus(
+  report: { id: string; createdAt: string },
+  entries: LoggedEntry[],
+): HumanStatus {
   const last = [...entries]
     .reverse()
     .find(
@@ -80,21 +73,43 @@ export function decisionPrecondition(
         e.reportId === report.id &&
         e.reportCreatedAt === report.createdAt,
     );
-  const expected = last?.to ?? "awaiting_human";
-  if (d.from !== expected) return "out_of_order";
+  return STATUSES.includes(last?.to as HumanStatus) ? (last!.to as HumanStatus) : "awaiting_human";
+}
+
+/**
+ * Server-side rules for a decision, evaluated under the audit lock:
+ * - no-op transitions (against the logged status) are refused
+ * - proposing is refused when any failed check is locked red (same rule as
+ *   the desk: only configurable checks may be softened to orange)
+ */
+export function decisionPrecondition(
+  d: DecisionRequest,
+  report: { id: string; createdAt: string; checks: { id: string; status: string }[] },
+  entries: LoggedEntry[],
+): string | null {
+  if (d.to === "proposed") {
+    const red = report.checks.some((c) => c.status === "fail" && !SOFTENABLE.has(c.id));
+    if (red) return "red_cannot_be_proposed";
+  }
+  if (loggedStatus(report, entries) === d.to) return "no_change";
   return null;
 }
 
-async function post(path: string, body: unknown): Promise<boolean> {
+export type PostResult = { ok: true } | { ok: false; reason: string };
+
+async function post(path: string, body: unknown): Promise<PostResult> {
   try {
     const res = await globalThis.fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(5000),
     });
-    return res.ok;
-  } catch {
-    return false;
+    if (res.ok) return { ok: true };
+    const data = (await res.json().catch(() => null)) as { reason?: unknown } | null;
+    return { ok: false, reason: typeof data?.reason === "string" ? data.reason : `HTTP ${res.status}` };
+  } catch (err) {
+    return { ok: false, reason: err instanceof Error ? err.name : "network" };
   }
 }
 
@@ -103,7 +118,7 @@ export function logDecision(
   from: HumanStatus,
   to: HumanStatus,
   reviewer: string,
-): Promise<boolean> {
+): Promise<PostResult> {
   return post("/api/audit/decision", {
     reportId: report.id,
     reportCreatedAt: report.createdAt,
@@ -113,6 +128,6 @@ export function logDecision(
   } satisfies DecisionRequest);
 }
 
-export function logExport(rows: number, reviewer: string): Promise<boolean> {
+export function logExport(rows: number, reviewer: string): Promise<PostResult> {
   return post("/api/audit/export", { rows, reviewer });
 }

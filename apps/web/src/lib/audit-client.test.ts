@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cleanReviewer,
   decisionPrecondition,
+  loggedStatus,
   parseDecisionRequest,
   parseExportRequest,
   type DecisionRequest,
@@ -84,18 +85,22 @@ describe("decisionPrecondition (server, under the audit lock)", () => {
     expect(decisionPrecondition(req("awaiting_human", "held"), report, [])).toBeNull();
   });
 
-  it("refuses no-op and out-of-order transitions", () => {
-    expect(decisionPrecondition(req("held", "held"), report, [])).toBe("no_change");
-    expect(decisionPrecondition(req("held", "proposed"), orange, [])).toBe("out_of_order");
+  it("refuses a no-op against the logged status, whatever the browser claims", () => {
+    expect(decisionPrecondition(req("awaiting_human", "held"), orange, [logged("held")])).toBe(
+      "no_change",
+    );
     expect(decisionPrecondition(req("held", "proposed"), orange, [logged("held")])).toBeNull();
-    expect(
-      decisionPrecondition(req("awaiting_human", "held"), orange, [logged("held")]),
-    ).toBe("out_of_order");
+  });
+
+  it("loggedStatus is the last decision of this report version", () => {
+    expect(loggedStatus(orange, [])).toBe("awaiting_human");
+    expect(loggedStatus(orange, [logged("held"), logged("proposed")])).toBe("proposed");
+    expect(loggedStatus(orange, [logged("held", "t0")])).toBe("awaiting_human");
   });
 
   it("decisions on an older version of the report do not count", () => {
     expect(
       decisionPrecondition(req("awaiting_human", "held"), orange, [logged("held", "t0")]),
-    ).toBeNull();
+    ).toBeNull(); // t0 was an earlier check of the same file
   });
 });

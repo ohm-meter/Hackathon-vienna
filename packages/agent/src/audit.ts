@@ -178,7 +178,8 @@ function parseEntries(text: string): AuditEntry[] {
  */
 export async function appendAudit(
   root: string,
-  event: AuditEvent,
+  /** The event, or a builder that sees the current entries (under the lock). */
+  eventOrBuild: AuditEvent | ((entries: AuditEntry[]) => AuditEvent),
   now: () => Date = () => new Date(),
   precondition?: (entries: AuditEntry[]) => string | null,
 ): Promise<AuditEntry> {
@@ -193,10 +194,13 @@ export async function appendAudit(
   return withLock(join(dir, ".lock"), async () => {
     const path = auditPath(root);
     const text = await readAuditText(path);
+    const needEntries = precondition || typeof eventOrBuild === "function";
+    const entries = needEntries ? parseEntries(text) : [];
     if (precondition) {
-      const refused = precondition(parseEntries(text));
+      const refused = precondition(entries);
       if (refused) throw new AuditRejected(refused);
     }
+    const event = typeof eventOrBuild === "function" ? eventOrBuild(entries) : eventOrBuild;
     const { prev, seq } = chainTail(text);
     const withoutHash = { seq, at: now().toISOString(), prev, ...event };
     const entry = { ...withoutHash, hash: entryHash(withoutHash, prev) } as AuditEntry;
