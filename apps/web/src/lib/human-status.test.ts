@@ -1,7 +1,8 @@
 import sampleHold from "../../../../fixtures/reports/sample-hold.json";
 import { parseInspectionReport } from "@rr/shared";
 import { describe, expect, it } from "vitest";
-import { summarize, withHumanDecision } from "./human-status";
+import { ampelTone, summarize, withHumanDecision } from "./human-status";
+import { DEFAULT_ORANGE_SETTINGS, type OrangeSettings } from "./orange-settings";
 
 describe("HITL click", () => {
   it("propose changes only humanStatus", () => {
@@ -24,5 +25,31 @@ describe("HITL click", () => {
     expect(summarize([next]).held).toBe(1);
     expect(summarize([next]).awaiting_human).toBe(0);
     expect(summarize([next]).propose_pay).toBe(0);
+  });
+
+  it("lets a user mark a non-IBAN failure red, and never turns IBAN or gray green", () => {
+    const report = parseInspectionReport(sampleHold);
+    expect(ampelTone(report, DEFAULT_ORANGE_SETTINGS)).toBe("red");
+
+    const vatOnly = {
+      ...report,
+      checks: [
+        {
+          id: "vatid-text-vs-xml",
+          status: "fail" as const,
+          evidence: "USt-Id weicht ab",
+          layer: "xml" as const,
+        },
+      ],
+    };
+    expect(ampelTone(vatOnly, DEFAULT_ORANGE_SETTINGS)).toBe("orange");
+    const strict: OrangeSettings = { ...DEFAULT_ORANGE_SETTINGS, "vatid-text-vs-xml": "red" };
+    expect(ampelTone(vatOnly, strict)).toBe("red");
+    expect(vatOnly.verdict).toBe("hold");
+
+    const clean = { ...report, verdict: "propose_pay" as const, checks: [] };
+    expect(ampelTone(clean, strict)).toBe("green");
+    const unknown = { ...report, verdict: "unverifiable" as const, checks: vatOnly.checks };
+    expect(ampelTone(unknown, DEFAULT_ORANGE_SETTINGS)).toBe("gray");
   });
 });

@@ -1,5 +1,14 @@
 import type { InspectionReport } from "@rr/shared";
-import { HUMAN_STATUS_LABEL, VERDICT_LABEL, type HumanAction } from "../lib/human-status";
+import {
+  ampelTone,
+  HUMAN_STATUS_LABEL,
+  ORANGE_HINT,
+  ORANGE_LABEL,
+  VERDICT_HINT,
+  VERDICT_LABEL,
+  type HumanAction,
+} from "../lib/human-status";
+import type { OrangeSettings } from "../lib/orange-settings";
 
 const CHECK_LABEL: Record<InspectionReport["checks"][number]["status"], string> = {
   pass: "OK",
@@ -9,16 +18,29 @@ const CHECK_LABEL: Record<InspectionReport["checks"][number]["status"], string> 
 
 export function HitlPanel({
   report,
+  settings,
   onDecide,
 }: {
   report: InspectionReport;
+  settings: OrangeSettings;
   onDecide: (action: HumanAction) => void;
 }) {
+  const tone = ampelTone(report, settings);
+  const label = tone === "orange" ? ORANGE_LABEL : VERDICT_LABEL[report.verdict];
+  const hint = tone === "orange" ? ORANGE_HINT : VERDICT_HINT[report.verdict];
   return (
     <aside className="panel">
       <h1>Prüfung</h1>
-      <p className={`verdict ${report.verdict}`} data-testid="verdict" data-value={report.verdict}>
-        {VERDICT_LABEL[report.verdict]}
+      <p
+        className={`verdict ${report.verdict} tone-${tone}`}
+        data-testid="verdict"
+        data-value={report.verdict}
+        data-tone={tone}
+      >
+        {label}
+      </p>
+      <p className="ampel-hint" data-testid="ampel-hint">
+        {hint}
       </p>
       <p className="status" data-testid="human-status" data-value={report.humanStatus}>
         {HUMAN_STATUS_LABEL[report.humanStatus]}
