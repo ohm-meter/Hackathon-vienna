@@ -79,6 +79,25 @@ export function ampelTone(
   return softened ? "orange" : "red";
 }
 
+/** Same words as the Ampel: soft VAT hold → „Zweite Prüfung“, not „Anhalten“. */
+export function ampelLabel(
+  report: Pick<InspectionReport, "verdict" | "checks">,
+  settings: OrangeSettings = DEFAULT_ORANGE_SETTINGS,
+): string {
+  return ampelTone(report, settings) === "orange"
+    ? ORANGE_LABEL
+    : VERDICT_LABEL[report.verdict];
+}
+
+export function ampelHint(
+  report: Pick<InspectionReport, "verdict" | "checks">,
+  settings: OrangeSettings = DEFAULT_ORANGE_SETTINGS,
+): string {
+  return ampelTone(report, settings) === "orange"
+    ? ORANGE_HINT
+    : VERDICT_HINT[report.verdict];
+}
+
 export function countAmpel(
   reports: Pick<InspectionReport, "verdict" | "checks">[],
   settings: OrangeSettings = DEFAULT_ORANGE_SETTINGS,

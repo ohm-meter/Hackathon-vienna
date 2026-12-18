@@ -3,7 +3,17 @@ import samplePropose from "../../../../fixtures/reports/sample-propose.json";
 import sampleProposeB from "../../../../fixtures/reports/sample-propose-b.json";
 import { parseInspectionReport } from "@rr/shared";
 import { describe, expect, it } from "vitest";
-import { ampelTone, canPropose, checkedHeading, countAmpel, summarize, withHumanDecision } from "./human-status";
+import {
+  ampelHint,
+  ampelLabel,
+  ampelTone,
+  canPropose,
+  checkedHeading,
+  countAmpel,
+  ORANGE_LABEL,
+  summarize,
+  withHumanDecision,
+} from "./human-status";
 import { DEFAULT_ORANGE_SETTINGS, type OrangeSettings } from "./orange-settings";
 
 describe("demo batch fixtures", () => {
@@ -63,8 +73,11 @@ describe("HITL click", () => {
       ],
     };
     expect(ampelTone(vatOnly, DEFAULT_ORANGE_SETTINGS)).toBe("orange");
+    expect(ampelLabel(vatOnly, DEFAULT_ORANGE_SETTINGS)).toBe(ORANGE_LABEL);
+    expect(ampelHint(vatOnly, DEFAULT_ORANGE_SETTINGS)).toMatch(/Zweite Prüfung/);
     const strict: OrangeSettings = { ...DEFAULT_ORANGE_SETTINGS, "vatid-text-vs-xml": "red" };
     expect(ampelTone(vatOnly, strict)).toBe("red");
+    expect(ampelLabel(vatOnly, strict)).toBe("Anhalten");
     expect(vatOnly.verdict).toBe("hold");
 
     const vendorOnly = {
