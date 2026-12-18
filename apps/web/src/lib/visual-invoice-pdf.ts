@@ -15,12 +15,12 @@ function pdfEscape(value: string): string {
 }
 
 export function visualInvoiceLines(fields: VisualInvoiceFields | undefined): string[] {
-  return [
-    "SICHTBARE SCHICHT (fiktiv)",
-    `Rechnung ${ascii(fields?.invoiceNumber)}`,
-    `Betrag ${ascii(fields?.amountDue)} EUR`,
-    `USt-IdNr. ${ascii(fields?.vatId)}`,
-    `IBAN ${ascii(fields?.iban)}`,
+    return [
+    "Lieferant GmbH Demo (fiktiv)",
+    `USt-IdNr.: ${ascii(fields?.vatId)}`,
+    `Rechnungsnummer: ${ascii(fields?.invoiceNumber)}`,
+    `Zahlbetrag: ${ascii(fields?.amountDue)} EUR`,
+    `IBAN: ${ascii(fields?.iban)}`,
   ];
 }
 

@@ -12,6 +12,7 @@ import {
   type Rect,
   type TextGlyph,
 } from "../lib/iban-rect";
+import { previewMark } from "../lib/preview-mark";
 import { buildVisualInvoicePdf } from "../lib/visual-invoice-pdf";
 
 type PdfTextItem = {
@@ -47,6 +48,7 @@ export function Lupe({ report }: { report: InspectionReport }) {
   const [park, setPark] = useState<Point | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const mark = previewMark(report);
   const visualIban = report.layers.visual?.iban ?? "—";
   const xmlIban = report.layers.xml?.iban ?? "—";
   const mismatch = ibansDiffer(report.layers.visual?.iban, report.layers.xml?.iban);
@@ -83,7 +85,7 @@ export function Lupe({ report }: { report: InspectionReport }) {
             height: fontHeight,
           });
         }
-        const highlight = findIbanRect(glyphs, report.layers.visual?.iban);
+        const highlight = findIbanRect(glyphs, mark?.needle ?? report.layers.visual?.iban);
         const center = highlight
           ? {
               x: highlight.x + highlight.width / 2,
@@ -186,14 +188,20 @@ export function Lupe({ report }: { report: InspectionReport }) {
         <canvas ref={canvasRef} className="page-canvas" />
         {scene?.highlight ? (
           <div
-            className="iban-hotspot"
+            className={`iban-hotspot${mark ? ` mark-${mark.tone}` : ""}`}
             style={{
               left: `${(scene.highlight.x / scene.width) * 100}%`,
               top: `${(scene.highlight.y / scene.height) * 100}%`,
               width: `${(scene.highlight.width / scene.width) * 100}%`,
               height: `${(scene.highlight.height / scene.height) * 100}%`,
             }}
-          />
+          >
+            {mark ? (
+              <span className={`mark-bang mark-${mark.tone}`} data-testid="preview-mark">
+                {mark.symbol}
+              </span>
+            ) : null}
+          </div>
         ) : null}
         {anchor ? (
           <div className="lupe-anchor" style={anchor}>

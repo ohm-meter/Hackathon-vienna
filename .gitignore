@@ -11,5 +11,6 @@ outbox/reports/*
 !outbox/reports/.gitkeep
 inbox/*
 !inbox/.gitkeep
+!inbox/README.md
 .vite/
 *.tsbuildinfo
