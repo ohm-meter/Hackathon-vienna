@@ -69,7 +69,9 @@ export function Workbench({
                       <span className={`verdict-chip ${report.verdict}`}>
                         {VERDICT_LABEL[report.verdict]}
                       </span>
-                      <span className="report-file">{invoiceNumber ?? fileName}</span>
+                      <span className={invoiceNumber ? "report-file" : "report-file is-name"}>
+                        {invoiceNumber ?? fileName}
+                      </span>
                       {invoiceNumber ? <span className="report-source">{fileName}</span> : null}
                       <span className="report-human">
                         {HUMAN_STATUS_LABEL[report.humanStatus]}

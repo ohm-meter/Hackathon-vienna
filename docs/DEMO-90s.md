@@ -1,16 +1,24 @@
 # Demo 90 Sekunden
 
-Sprechtext für die Bühne. Orange liegt auf `main` (Prüfstufe sichtbar). In den 90 Sekunden die Stufe nicht umstellen: USt-Id und Lieferant bleiben Orange, die IBAN-Zeilen bleiben „Immer rot“.
+Sprechtext für die Bühne. **Self-Serve end-to-end (Voraussetzungen → Checkliste):** [ABLAUF.md](ABLAUF.md).
+
+Orange liegt auf `main` (Prüfstufe sichtbar). In den 90 Sekunden die Stufe nicht umstellen: USt-Id bleibt Orange; IBAN und Lieferantenliste bleiben „Immer rot“.
 
 **Live-Pfad (RR-9):** `pnpm dev:web` liest `outbox/reports/` (`rep-*.json` + `summary.json`). Ohne gültigen Lauf zeigt die Oberfläche keinen Fake-Erfolg.
 
 ## Abgabe lokal (Copy-Paste)
 
+Nur die drei Demo-PDFs (nicht alle Dateien unter `fixtures/invoices/` — Soft-Fixtures ändern die Ampel):
+
 ```bash
 git pull
 # Node 22, dann:
 pnpm install
-rm -f inbox/*.pdf && cp fixtures/invoices/*.pdf inbox/
+rm -f inbox/*.pdf
+cp fixtures/invoices/clean-en16931.pdf \
+   fixtures/invoices/clean-en16931-b.pdf \
+   fixtures/invoices/mismatch-iban.pdf \
+   inbox/
 pnpm agent:run
 pnpm dev:web
 ```
@@ -27,7 +35,10 @@ In `inbox/` liegen drei erfundene Dateien:
 
 ```bash
 rm -f inbox/*.pdf
-cp fixtures/invoices/*.pdf inbox/
+cp fixtures/invoices/clean-en16931.pdf \
+   fixtures/invoices/clean-en16931-b.pdf \
+   fixtures/invoices/mismatch-iban.pdf \
+   inbox/
 pnpm agent:run
 pnpm dev:web
 ```

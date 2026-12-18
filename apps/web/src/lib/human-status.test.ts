@@ -3,7 +3,7 @@ import samplePropose from "../../../../fixtures/reports/sample-propose.json";
 import sampleProposeB from "../../../../fixtures/reports/sample-propose-b.json";
 import { parseInspectionReport } from "@rr/shared";
 import { describe, expect, it } from "vitest";
-import { ampelTone, countAmpel, summarize, withHumanDecision } from "./human-status";
+import { ampelTone, canPropose, checkedHeading, countAmpel, summarize, withHumanDecision } from "./human-status";
 import { DEFAULT_ORANGE_SETTINGS, type OrangeSettings } from "./orange-settings";
 
 describe("demo batch fixtures", () => {
@@ -47,7 +47,7 @@ describe("HITL click", () => {
     expect(summarize([next]).propose_pay).toBe(0);
   });
 
-  it("lets a user mark a non-IBAN failure red, and never turns IBAN or gray green", () => {
+  it("lets a user mark USt-Id red; vendor-list stay locked red; never turns gray green", () => {
     const report = parseInspectionReport(sampleHold);
     expect(ampelTone(report, DEFAULT_ORANGE_SETTINGS)).toBe("red");
 
@@ -67,9 +67,30 @@ describe("HITL click", () => {
     expect(ampelTone(vatOnly, strict)).toBe("red");
     expect(vatOnly.verdict).toBe("hold");
 
+    const vendorOnly = {
+      ...report,
+      checks: [
+        {
+          id: "vendor-list",
+          status: "fail" as const,
+          evidence: "Bekannter Lieferant, andere IBAN",
+          layer: "xml" as const,
+        },
+      ],
+    };
+    expect(ampelTone(vendorOnly, DEFAULT_ORANGE_SETTINGS)).toBe("red");
+
     const clean = { ...report, verdict: "propose_pay" as const, checks: [] };
     expect(ampelTone(clean, strict)).toBe("green");
     const unknown = { ...report, verdict: "unverifiable" as const, checks: vatOnly.checks };
     expect(ampelTone(unknown, DEFAULT_ORANGE_SETTINGS)).toBe("gray");
+  });
+
+  it("names one invoice and several invoices", () => {
+    expect(checkedHeading(1)).toBe("1 Rechnung geprüft");
+    expect(checkedHeading(3)).toBe("3 Rechnungen geprüft");
+    expect(canPropose("red")).toBe(false);
+    expect(canPropose("orange")).toBe(true);
+    expect(canPropose("green")).toBe(true);
   });
 });

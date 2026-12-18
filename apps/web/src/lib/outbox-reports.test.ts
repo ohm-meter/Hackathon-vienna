@@ -7,6 +7,8 @@ import {
   fetchLiveOutbox,
   outboxFailMessage,
   parseOutboxSummary,
+  parseCheckedHistory,
+  sameOutboxBatch,
 } from "./outbox-reports";
 import { summarize } from "./human-status";
 
@@ -81,6 +83,30 @@ describe("buildOutboxPayload", () => {
     if (result.ok) return;
     expect(result.reason).toBe("incomplete_outbox");
     expect(outboxFailMessage(result)).toMatch(/stimmen nicht überein/);
+  });
+});
+
+describe("sameOutboxBatch", () => {
+  it("treats a new generatedAt as a new run", () => {
+    const previous = { generatedAt: "2026-12-18T13:00:00.000Z", reportIds: ["rep-a"] };
+    expect(sameOutboxBatch(null, previous)).toBe(false);
+    expect(sameOutboxBatch(previous, previous)).toBe(true);
+    expect(
+      sameOutboxBatch(previous, {
+        generatedAt: "2026-12-18T13:01:00.000Z",
+        reportIds: ["rep-a"],
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("parseCheckedHistory", () => {
+  it("keeps valid reports and skips one broken file", () => {
+    const reports = parseCheckedHistory([sampleHold, { id: "broken" }, samplePropose]);
+    expect(reports.map((report) => report.id)).toEqual([
+      "rep-sample-hold-001",
+      "rep-sample-propose-001",
+    ]);
   });
 });
 

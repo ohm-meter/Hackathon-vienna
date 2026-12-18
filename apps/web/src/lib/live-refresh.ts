@@ -1,6 +1,6 @@
 /**
- * RR-14: live refresh. The page polls /api/outbox; this decides what a poll
- * result does to the desk.
+ * RR-14: live refresh. The page polls /api/outbox every second (App.tsx);
+ * this decides what a poll result does to the desk.
  *
  * During an orchestrator run summary.json is removed first and written last,
  * so a poll in the middle sees `missing_summary` or `incomplete_outbox`.
@@ -31,10 +31,9 @@ const TRANSIENT = new Set<OutboxLoadFail["reason"]>([
   "fetch_failed",
 ]);
 
-export const POLL_MS = 1500;
 /**
  * A run takes a second or two. If the outbox stays incomplete longer than
- * this many polls (~12 s), the last complete run is no longer shown: a
+ * this many polls (~8 s at the 1 s poll), the last complete run is no longer shown: a
  * stuck or broken run must never keep an old green desk on screen.
  */
 export const MAX_TRANSIENT_POLLS = 8;

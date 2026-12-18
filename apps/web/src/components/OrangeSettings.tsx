@@ -15,7 +15,8 @@ export function OrangeSettingsPanel({
     <fieldset className="orange-settings" data-testid="orange-settings">
       <legend>Prüfstufe</legend>
       <p className="disclaimer">
-        Gilt in diesem Browser. IBAN bleibt immer rot. Eine Einstellung macht nichts grün.
+        Gilt in diesem Browser. IBAN und Lieferantenliste bleiben immer rot. Eine
+        Einstellung macht nichts grün.
       </p>
       <ul>
         {LOCKED_RED_CHECKS.map((check) => (

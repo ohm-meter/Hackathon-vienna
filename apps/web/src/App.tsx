@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CheckPopup } from "./components/CheckPopup";
 import { DropToInbox } from "./components/DropToInbox";
 import { Workbench } from "./components/Workbench";
 import {
@@ -10,16 +11,22 @@ import {
   recordDecision,
   type DecisionStore,
 } from "./lib/decisions";
-import { nextHumanStatus, type HumanAction } from "./lib/human-status";
+import { ampelTone, canPropose, nextHumanStatus, type HumanAction } from "./lib/human-status";
+import { keepSelection, nextLoadState, type LoadState } from "./lib/live-refresh";
 import {
   DEFAULT_ORANGE_SETTINGS,
   loadOrangeSettings,
   ORANGE_SETTINGS_KEY,
   type OrangeSettings,
 } from "./lib/orange-settings";
-import { keepSelection, nextLoadState, POLL_MS, type LoadState } from "./lib/live-refresh";
-import { fetchLiveOutbox, outboxFailMessage } from "./lib/outbox-reports";
+import {
+  fetchCheckedHistory,
+  fetchLiveOutbox,
+  outboxFailMessage,
+  sameOutboxBatch,
+} from "./lib/outbox-reports";
 import { shortcutFor, stepSelection } from "./lib/shortcuts";
+import type { InspectionReport } from "@rr/shared";
 
 export function App() {
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
@@ -32,39 +39,65 @@ export function App() {
   // True when a new run moved the selection on its own: p/h then wait for
   // the reviewer to pick an invoice, so a key press never hits a surprise.
   const [autoSelected, setAutoSelected] = useState(false);
+  const selectedKeyRef = useRef(selectedKey);
+  selectedKeyRef.current = selectedKey;
   const [settings, setSettings] = useState<OrangeSettings>(DEFAULT_ORANGE_SETTINGS);
   const [settingsReady, setSettingsReady] = useState(false);
+  const [popupOpen, setPopupOpen] = useState(false);
+  const [historyBases, setHistoryBases] = useState<InspectionReport[]>([]);
 
-  // RR-14: poll the outbox; a new complete run replaces the desk, a run in
-  // progress keeps the last complete one (see lib/live-refresh.ts).
   useEffect(() => {
     let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const poll = async () => {
-      const result = await fetchLiveOutbox();
-      if (cancelled) return;
-      setLoad((prev) => nextLoadState(prev, result));
-      timer = setTimeout(() => void poll(), POLL_MS);
+    let ticket = 0;
+    let seen: { generatedAt: string; reportIds: string[] } | null = null;
+    let primed = false;
+
+    const pull = () => {
+      const mine = ++ticket;
+      void fetchCheckedHistory().then((checked) => {
+        if (cancelled || mine !== ticket) return;
+        setHistoryBases(checked);
+      });
+      void fetchLiveOutbox().then((result) => {
+        if (cancelled || mine !== ticket) return;
+        // RR-14: a run in progress keeps the last complete batch for a short
+        // while; a stuck or broken run never keeps an old green desk.
+        setLoad((prev) => nextLoadState(prev, result));
+        if (!result.ok) {
+          primed = true;
+          return;
+        }
+        const next = {
+          generatedAt: result.summary.generatedAt,
+          reportIds: result.reports.map((report) => report.id),
+        };
+        if (sameOutboxBatch(seen, next)) {
+          primed = true;
+          return;
+        }
+        const announce = primed;
+        primed = true;
+        seen = next;
+        // A new batch: jump to its hold (or first) invoice.
+        const target =
+          result.reports.find((r) => r.verdict === "hold") ?? result.reports[0];
+        if (target) {
+          const key = identityKey(target);
+          const prev = selectedKeyRef.current;
+          if (prev !== "" && prev !== key) setAutoSelected(true);
+          setSelectedKey(key);
+        }
+        if (announce) setPopupOpen(true);
+      });
     };
-    void poll();
+
+    pull();
+    const timer = window.setInterval(pull, 1000);
     return () => {
       cancelled = true;
-      if (timer) clearTimeout(timer);
+      window.clearInterval(timer);
     };
   }, []);
-
-  // New run: keep the selection if that invoice is still there.
-  const runKey = load.status === "ready" ? load.summary.generatedAt : load.status;
-  useEffect(() => {
-    if (load.status !== "ready") {
-      setSelectedKey("");
-      return;
-    }
-    const { key, kept } = keepSelection(selectedKey, load.bases, identityKey);
-    setSelectedKey(key);
-    // First load is not a surprise; a moved selection in a later run is.
-    setAutoSelected(selectedKey !== "" && !kept);
-  }, [runKey]);
 
   useEffect(() => {
     localStorage.setItem(DECISIONS_KEY, JSON.stringify(decisions));
@@ -80,18 +113,37 @@ export function App() {
   }, [settings, settingsReady]);
 
   const bases = load.status === "ready" ? load.bases : [];
-  const reports = useMemo(() => applyDecisions(bases, decisions), [bases, decisions]);
+  const liveReports = useMemo(() => applyDecisions(bases, decisions), [bases, decisions]);
+  const history = useMemo(
+    () => applyDecisions(historyBases, decisions),
+    [historyBases, decisions],
+  );
+  const shownBases = historyBases.length > 0 ? historyBases : bases;
+  const reports = history.length > 0 ? history : liveReports;
+
+  // Keep the selection valid when the list changes (identity, not id).
+  const shownKeys = useMemo(() => shownBases.map(identityKey), [shownBases]);
+  useEffect(() => {
+    if (shownBases.length === 0) return;
+    if (shownKeys.includes(selectedKey)) return;
+    const { key } = keepSelection(selectedKey, shownBases, identityKey);
+    if (selectedKey !== "") setAutoSelected(true);
+    setSelectedKey(key);
+  }, [shownKeys, shownBases, selectedKey]);
+
   const selected = reports.find((r) => identityKey(r) === selectedKey);
-  const selectedBase = bases.find((r) => identityKey(r) === selectedKey);
+  const selectedBase = shownBases.find((r) => identityKey(r) === selectedKey);
+
   const selectInvoice = (id: string) => {
-    const r = bases.find((b) => b.id === id);
+    const r = shownBases.find((b) => b.id === id);
     if (!r) return;
     setSelectedKey(identityKey(r));
     setAutoSelected(false);
   };
 
   function decide(action: HumanAction) {
-    if (!selectedBase) return;
+    if (!selected || !selectedBase) return;
+    if (action === "propose" && !canPropose(ampelTone(selected, settings))) return;
     const base = selectedBase;
     setDecisions((prev) => recordDecision(prev, base, nextHumanStatus(action), new Date()));
   }
@@ -101,9 +153,8 @@ export function App() {
   decideRef.current = decide;
   const autoSelectedRef = useRef(autoSelected);
   autoSelectedRef.current = autoSelected;
-  const keys = useMemo(() => bases.map(identityKey), [bases]);
   useEffect(() => {
-    const ids = keys;
+    const ids = shownKeys;
     const onKey = (e: KeyboardEvent) => {
       const action = shortcutFor({
         key: e.key,
@@ -124,10 +175,10 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [keys]);
+  }, [shownKeys]);
 
   function exportDecisions() {
-    const csv = decisionsCsv(bases, decisions);
+    const csv = decisionsCsv(shownBases, decisions);
     const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
@@ -136,13 +187,18 @@ export function App() {
     URL.revokeObjectURL(url);
   }
 
+  const status =
+    (load.status === "ready" && load.refreshing ? " · neuer Lauf läuft …" : "") +
+    (autoSelected ? " · Auswahl neu – Rechnung anklicken, dann p/h" : "");
   const meta =
-    load.status === "ready"
-      ? `Live-Outbox · ${load.summary.processed} Dateien · ${new Date(load.summary.generatedAt).toLocaleString("de-AT")}${load.refreshing ? " · neuer Lauf läuft …" : ""}${autoSelected ? " · Auswahl neu – Rechnung anklicken, dann p/h" : ""}`
-      : undefined;
+    history.length > 0
+      ? `Geprüft · ${history.length} ${history.length === 1 ? "Rechnung" : "Rechnungen"}${status}`
+      : load.status === "ready"
+        ? `Live-Outbox · ${load.summary.processed} Dateien · ${new Date(load.summary.generatedAt).toLocaleString("de-AT")}${status}`
+        : undefined;
 
   const notice =
-    load.status === "loading" ? (
+    history.length > 0 ? null : load.status === "loading" ? (
       <section className="outbox-state" data-testid="outbox-loading" aria-busy="true">
         <h2>Live-Outbox</h2>
         <p>Lade Berichte aus outbox/reports …</p>
@@ -156,7 +212,7 @@ export function App() {
         <h2>Kein gültiger Lauf</h2>
         <p>{outboxFailMessage(load.fail)}</p>
         <p className="hint">
-          Vorbereitung:{" "}
+          PDF auf diese Seite ziehen (mit <code>pnpm agent:watch</code>) oder:{" "}
           <code>rm -f inbox/*.pdf && cp fixtures/invoices/*.pdf inbox/ && pnpm agent:run</code>
         </p>
         <p className="disclaimer">
@@ -167,20 +223,27 @@ export function App() {
 
   return (
     <>
-    <DropToInbox />
-    <Workbench
-      reports={reports}
-      selected={selected}
-      selectedBase={selectedBase}
-      settings={settings}
-      onSelect={selectInvoice}
-      onDecide={decide}
-      onSettings={setSettings}
-      onExport={exportDecisions}
-      queueLabel="Berichte (outbox/reports)"
-      meta={meta}
-      notice={notice}
-    />
+      <DropToInbox />
+      {popupOpen && settingsReady && liveReports.length > 0 ? (
+        <CheckPopup
+          reports={liveReports}
+          settings={settings}
+          onClose={() => setPopupOpen(false)}
+        />
+      ) : null}
+      <Workbench
+        reports={reports}
+        selected={selected}
+        selectedBase={selectedBase}
+        settings={settings}
+        onSelect={selectInvoice}
+        onDecide={decide}
+        onSettings={setSettings}
+        onExport={exportDecisions}
+        queueLabel="Geprüft"
+        meta={meta}
+        notice={notice}
+      />
     </>
   );
 }

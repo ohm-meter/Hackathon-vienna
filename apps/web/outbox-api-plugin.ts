@@ -17,6 +17,13 @@ function readJsonFile(path: string): unknown | null {
  */
 export function outboxApiPlugin(repoRoot: string): Plugin {
   const outDir = join(repoRoot, "outbox/reports");
+  const historyDir = join(repoRoot, "outbox/history");
+
+  function sendJson(res: Connect.ServerResponse, status: number, body: unknown) {
+    res.statusCode = status;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify(body));
+  }
 
   function handle(
     req: Connect.IncomingMessage,
@@ -24,6 +31,22 @@ export function outboxApiPlugin(repoRoot: string): Plugin {
     next: Connect.NextFunction,
   ) {
     const url = req.url?.split("?")[0] ?? "";
+    if (url === "/api/outbox/history") {
+      let names: string[] = [];
+      try {
+        names = readdirSync(historyDir).filter(
+          (name) => name.startsWith("rep-") && name.endsWith(".json"),
+        );
+      } catch {
+        names = [];
+      }
+      const reports = names
+        .sort()
+        .map((name) => readJsonFile(join(historyDir, name)))
+        .filter((raw) => raw !== null);
+      sendJson(res, 200, { reports });
+      return;
+    }
     if (url !== "/api/outbox") {
       next();
       return;

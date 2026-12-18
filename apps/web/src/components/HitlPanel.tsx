@@ -1,6 +1,7 @@
 import type { InspectionReport } from "@rr/shared";
 import {
   ampelTone,
+  canPropose,
   HUMAN_STATUS_LABEL,
   ORANGE_HINT,
   ORANGE_LABEL,
@@ -29,6 +30,7 @@ export function HitlPanel({
   onDecide: (action: HumanAction) => void;
 }) {
   const tone = ampelTone(report, settings);
+  const proposeAllowed = canPropose(tone);
   const label = tone === "orange" ? ORANGE_LABEL : VERDICT_LABEL[report.verdict];
   const hint = tone === "orange" ? ORANGE_HINT : VERDICT_HINT[report.verdict];
   return (
@@ -68,6 +70,8 @@ export function HitlPanel({
           className="btn-primary"
           data-testid="hitl-propose"
           aria-pressed={report.humanStatus === "proposed"}
+          disabled={!proposeAllowed}
+          title={proposeAllowed ? undefined : "Rot ist ein Hardstop."}
           onClick={() => onDecide("propose")}
         >
           Zur Zahlung vorschlagen
