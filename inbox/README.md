@@ -1,8 +1,6 @@
 # Demo-Ablage
 
-PDFs hier hineinlegen. Der Ordner auf diesem Rechner:
-
-`C:\Users\hito_\Desktop\PDF ray\inbox`
+PDFs hier hineinlegen, in `inbox/`.
 
 Danach prüft der Orchestrator automatisch, solange das hier läuft:
 
