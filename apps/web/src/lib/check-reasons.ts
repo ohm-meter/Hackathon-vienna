@@ -55,7 +55,7 @@ const TEXTS: Record<string, Texts> = {
       `Diese IBAN ist nicht das bekannte Konto des Lieferanten (oder gehört einem anderen Lieferanten).`,
     pass: () => `Die IBAN ist das bekannte Konto dieses Lieferanten.`,
     not_checkable: () =>
-      `Lieferant oder Konto nicht in der Lieferantenliste: nicht prüfbar, nie automatisch OK.`,
+      `Die Zuordnung von Lieferant und Konto konnte nicht bestätigt werden: nicht prüfbar, nie automatisch OK.`,
   },
   "vendors-file": {
     fail: () => `Die Lieferantenliste konnte nicht gelesen werden.`,
