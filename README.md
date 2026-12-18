@@ -4,18 +4,26 @@ Hackathon Vienna — E-Rechnung „Röntgen“: PDF-Fassungen vergleichen, IBAN-
 
 **Team:** Oliver · Balazs · Arnold
 
-## Abgabe / 90s-Demo (Copy-Paste)
+## So führt ihr die Demo aus
 
-Node **22**. Pitch: [docs/DEMO-90s.md](docs/DEMO-90s.md)
+Vollständiger Self-Serve-Pfad (Voraussetzungen → Lupe → Checkliste): **[docs/ABLAUF.md](docs/ABLAUF.md)**  
+90s-Pitch (Bühne): **[docs/DEMO-90s.md](docs/DEMO-90s.md)**
 
 ```bash
+# Kurzfassung — Details & Erwartungen: docs/ABLAUF.md
+nvm use                                    # Node 22
+corepack enable && corepack prepare pnpm@9.15.0 --activate
 pnpm install
-rm -f inbox/*.pdf && cp fixtures/invoices/*.pdf inbox/
+rm -f inbox/*.pdf
+cp fixtures/invoices/clean-en16931.pdf \
+   fixtures/invoices/clean-en16931-b.pdf \
+   fixtures/invoices/mismatch-iban.pdf \
+   inbox/
 pnpm agent:run
 pnpm dev:web
 ```
 
-Browser: `http://localhost:5173` → **2 Vorschlagen + 1 Anhalten**. Kein Pay, kein Send.
+Browser: `http://localhost:5173` → **2 Vorschlagen + 1 Anhalten**, Hold `INV-2026-0099`. Kein Pay, kein Send.
 
 Submit: https://cursoraustria.com/submit
 
@@ -23,12 +31,13 @@ Submit: https://cursoraustria.com/submit
 
 | Doc | Inhalt |
 |-----|--------|
+| [docs/ABLAUF.md](docs/ABLAUF.md) | **Jury/Team: Demo end-to-end** |
+| [docs/DEMO-90s.md](docs/DEMO-90s.md) | 90s-Pitch + Probelauf |
 | [PLAN.md](PLAN.md) | Bauplan P0 |
-| [START.md](START.md) | Startaufträge zum Kopieren |
+| [START.md](START.md) | Startaufträge Team |
 | [TOOLS.md](TOOLS.md) | Versionen & Sync-Check |
 | [AGENTS.md](AGENTS.md) | Agent-Regeln |
 | [docs/ENGINE.md](docs/ENGINE.md) | Engine-API, Checks, Urteilsregeln |
-| [docs/DEMO-90s.md](docs/DEMO-90s.md) | 90s-Pitch + Abgabe-Pfad |
 
 ```bash
 pnpm check

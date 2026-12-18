@@ -2,18 +2,24 @@
 
 Repo: https://github.com/ohm-meter/Hackathon-vienna · Plan: [PLAN.md](PLAN.md) · Tools: [TOOLS.md](TOOLS.md)
 
-## Abgabe / 90s-Demo (zuerst)
+## So führt ihr die Demo aus (zuerst)
 
-Node **22**. Details: [docs/DEMO-90s.md](docs/DEMO-90s.md#abgabe-lokal-copy-paste)
+Self-Serve für Team **und** Jury: **[docs/ABLAUF.md](docs/ABLAUF.md)**  
+90s-Pitch: **[docs/DEMO-90s.md](docs/DEMO-90s.md)**
 
 ```bash
+nvm use   # Node 22
 pnpm install
-rm -f inbox/*.pdf && cp fixtures/invoices/*.pdf inbox/
+rm -f inbox/*.pdf
+cp fixtures/invoices/clean-en16931.pdf \
+   fixtures/invoices/clean-en16931-b.pdf \
+   fixtures/invoices/mismatch-iban.pdf \
+   inbox/
 pnpm agent:run
 pnpm dev:web
 ```
 
-→ `http://localhost:5173` · Kein Pay, kein Send.
+→ `http://localhost:5173` · **2 Vorschlagen / 1 Anhalten** · Hold `INV-2026-0099` · Kein Pay, kein Send.
 
 **Herdr lokal / Cloud / Vibe / Codex-Limits:** [docs/HERDR-SESSIONS.md](docs/HERDR-SESSIONS.md)
 
@@ -72,7 +78,7 @@ Lies PLAN.md. backlog agent-instructions.
 Worker (Composer 2.5), je eine Task:
 1) fixtures: clean + IBAN-mismatch PDF (erfunden) + vendors.json (2–3 Fake-IBANs)
 2) UI-Strings: awaiting_human, nicht prüfbar, Ampel-Copy
-3) docs/DEMO-90s.md Skript
+3) docs/DEMO-90s.md Skript + docs/ABLAUF.md aktuell halten
 Koordiniere Dateinamen mit Balazs (fixtures/invoices/).
 ```
 
