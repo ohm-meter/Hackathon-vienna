@@ -11,8 +11,10 @@ import {
   formatAmount,
   parseCiiInvoice,
   parseUbl,
+  parseXml,
   UnsupportedCiiSyntaxError,
   type ParsedInvoice,
+  type XmlElement,
 } from "@attestwire/en16931";
 import type { InspectionReport } from "@rr/shared";
 import { normalizeIban } from "../iban.js";
@@ -21,8 +23,21 @@ export type LayerSnapshot = NonNullable<InspectionReport["layers"]["xml"]>;
 
 export type XmlFailureReason = "no_xml" | "unreadable";
 
+export type XmlProblem = {
+  code: "multiple_ibans";
+  detail: string;
+  ibans: string[];
+};
+
 export type XmlLayerResult =
-  | { ok: true; layer: LayerSnapshot; syntax: "cii" | "ubl" }
+  | {
+      ok: true;
+      layer: LayerSnapshot;
+      syntax: "cii" | "ubl";
+      /** Every distinct payee IBAN in the XML, in document order. */
+      payeeIbans: string[];
+      problems: XmlProblem[];
+    }
   | { ok: false; reason: XmlFailureReason; detail: string };
 
 const EXCERPT_MAX = 160;
@@ -51,11 +66,59 @@ function excerptAroundAccount(xml: string): string | undefined {
     .trim();
 }
 
-function toSnapshot(parsed: ParsedInvoice, xml: string): LayerSnapshot {
+/** Parents whose account-id children are the payee's (creditor's) account. */
+const PAYEE_ACCOUNT_PARENTS = new Set([
+  "PayeePartyCreditorFinancialAccount", // CII
+  "PayeeFinancialAccount", // UBL
+]);
+const ACCOUNT_ID_ELEMENTS = new Set(["IBANID", "ProprietaryID", "ID"]);
+
+/**
+ * The library maps only the first payment-means block, so a second payee
+ * account would be dropped silently. Walk the tree and collect every payee
+ * account. Debtor/buyer accounts (CII PayerPartyDebtorFinancialAccount) are
+ * not payee accounts and are ignored.
+ */
+function collectPayeeIbans(xml: string): string[] {
+  const seen: string[] = [];
+  const walk = (el: XmlElement): void => {
+    if (PAYEE_ACCOUNT_PARENTS.has(el.local)) {
+      for (const child of el.children) {
+        if (!ACCOUNT_ID_ELEMENTS.has(child.local)) continue;
+        const v = nonEmpty(child.text);
+        if (!v) continue;
+        const n = normalizeIban(v);
+        if (!seen.includes(n)) seen.push(n);
+      }
+      return;
+    }
+    for (const child of el.children) walk(child);
+  };
+  walk(parseXml(xml));
+  return seen;
+}
+
+type Snapshot = Extract<XmlLayerResult, { ok: true }>;
+
+function toSnapshot(
+  parsed: ParsedInvoice,
+  xml: string,
+  syntax: "cii" | "ubl",
+): Snapshot {
   const { invoice } = parsed;
   const layer: LayerSnapshot = {};
-  const iban = nonEmpty(invoice.payment?.iban);
-  if (iban) layer.iban = normalizeIban(iban);
+  const problems: XmlProblem[] = [];
+  const payeeIbans = collectPayeeIbans(xml);
+  if (payeeIbans.length > 1) {
+    problems.push({
+      code: "multiple_ibans",
+      detail: `${payeeIbans.length} distinct payee IBANs in XML: ${payeeIbans.join(", ")}`,
+      ibans: payeeIbans,
+    });
+  } else {
+    const iban = nonEmpty(invoice.payment?.iban);
+    if (iban) layer.iban = normalizeIban(iban);
+  }
   const payable = invoice.declaredTotals?.payableAmount;
   if (typeof payable === "number" && Number.isFinite(payable)) {
     const amount = formatAmount(payable);
@@ -67,9 +130,11 @@ function toSnapshot(parsed: ParsedInvoice, xml: string): LayerSnapshot {
   if (invoiceNumber) layer.invoiceNumber = invoiceNumber;
   const vatId = nonEmpty(invoice.seller?.vatId);
   if (vatId) layer.vatId = vatId.replace(/\s+/g, "").toUpperCase();
-  const excerpt = excerptAroundAccount(xml);
-  if (excerpt) layer.rawExcerpt = excerpt;
-  return layer;
+  if (layer.iban) {
+    const excerpt = excerptAroundAccount(xml);
+    if (excerpt) layer.rawExcerpt = excerpt;
+  }
+  return { ok: true, layer, syntax, payeeIbans, problems };
 }
 
 /**
@@ -78,13 +143,13 @@ function toSnapshot(parsed: ParsedInvoice, xml: string): LayerSnapshot {
  */
 export function parseInvoiceXml(xml: string): XmlLayerResult {
   try {
-    return { ok: true, layer: toSnapshot(parseCiiInvoice(xml), xml), syntax: "cii" };
+    return toSnapshot(parseCiiInvoice(xml), xml, "cii");
   } catch (ciiErr) {
     if (!(ciiErr instanceof UnsupportedCiiSyntaxError)) {
       return { ok: false, reason: "unreadable", detail: `CII: ${errorDetail(ciiErr)}` };
     }
     try {
-      return { ok: true, layer: toSnapshot(parseUbl(xml), xml), syntax: "ubl" };
+      return toSnapshot(parseUbl(xml), xml, "ubl");
     } catch (ublErr) {
       return {
         ok: false,

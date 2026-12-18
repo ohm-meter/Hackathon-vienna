@@ -183,6 +183,76 @@ describe("parseInvoiceXml", () => {
     expect(result.layer.iban).toBeUndefined();
   });
 
+  describe("payee IBANs (RR-3.4)", () => {
+    const PAYMENT_BLOCK =
+      /<ram:SpecifiedTradeSettlementPaymentMeans>[\s\S]*?<\/ram:SpecifiedTradeSettlementPaymentMeans>/;
+    const paymentMeans = (inner: string) =>
+      `<ram:SpecifiedTradeSettlementPaymentMeans>
+        <ram:TypeCode>58</ram:TypeCode>
+        ${inner}
+      </ram:SpecifiedTradeSettlementPaymentMeans>`;
+    const payee = (iban: string) =>
+      `<ram:PayeePartyCreditorFinancialAccount><ram:IBANID>${iban}</ram:IBANID></ram:PayeePartyCreditorFinancialAccount>`;
+    const withPaymentMeans = (...blocks: string[]) =>
+      CII_SAMPLE.replace(PAYMENT_BLOCK, blocks.join("\n"));
+
+    it("reports a single payee IBAN", () => {
+      const result = parseInvoiceXml(CII_SAMPLE);
+      if (!result.ok) throw new Error(result.detail);
+      expect(result.payeeIbans).toEqual(["DE89370400440532013000"]);
+      expect(result.problems).toEqual([]);
+    });
+
+    it("flags two different payee IBANs and does not pick one", () => {
+      const xml = withPaymentMeans(
+        paymentMeans(payee("DE89370400440532013000")),
+        paymentMeans(payee("AT611904300234573201")),
+      );
+      const result = parseInvoiceXml(xml);
+      if (!result.ok) throw new Error(result.detail);
+      expect(result.layer.iban).toBeUndefined();
+      expect(result.layer.rawExcerpt).toBeUndefined();
+      expect(result.payeeIbans).toEqual([
+        "DE89370400440532013000",
+        "AT611904300234573201",
+      ]);
+      expect(result.problems).toHaveLength(1);
+      expect(result.problems[0]!.code).toBe("multiple_ibans");
+      expect(result.problems[0]!.ibans).toEqual(result.payeeIbans);
+    });
+
+    it("counts the same IBAN twice (different spacing) as one", () => {
+      const xml = withPaymentMeans(
+        paymentMeans(payee("DE89 3704 0044 0532 0130 00")),
+        paymentMeans(payee("DE89370400440532013000")),
+      );
+      const result = parseInvoiceXml(xml);
+      if (!result.ok) throw new Error(result.detail);
+      expect(result.layer.iban).toBe("DE89370400440532013000");
+      expect(result.payeeIbans).toEqual(["DE89370400440532013000"]);
+      expect(result.problems).toEqual([]);
+    });
+
+    it("ignores the debtor (buyer) account", () => {
+      const xml = withPaymentMeans(
+        paymentMeans(
+          `<ram:PayerPartyDebtorFinancialAccount><ram:IBANID>AT611904300234573201</ram:IBANID></ram:PayerPartyDebtorFinancialAccount>
+          ${payee("DE89370400440532013000")}`,
+        ),
+      );
+      const result = parseInvoiceXml(xml);
+      if (!result.ok) throw new Error(result.detail);
+      expect(result.payeeIbans).toEqual(["DE89370400440532013000"]);
+      expect(result.problems).toEqual([]);
+    });
+
+    it("collects UBL payee accounts too", () => {
+      const result = parseInvoiceXml(UBL_SAMPLE);
+      if (!result.ok) throw new Error(result.detail);
+      expect(result.payeeIbans).toEqual(["AT611904300234573201"]);
+    });
+  });
+
   it("returns unreadable for malformed XML instead of throwing", () => {
     const result = parseInvoiceXml("<rsm:CrossIndustryInvoice><oops>");
     expect(result).toMatchObject({ ok: false, reason: "unreadable" });
