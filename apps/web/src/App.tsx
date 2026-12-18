@@ -13,6 +13,7 @@ import {
   fetchCheckedHistory,
   fetchLiveOutbox,
   outboxFailMessage,
+  sameHistoryList,
   sameOutboxBatch,
   type OutboxLoadFail,
   type OutboxSummary,
@@ -44,13 +45,19 @@ export function App() {
       const mine = ++ticket;
       void fetchCheckedHistory().then((checked) => {
         if (cancelled || mine !== ticket) return;
-        setHistoryBases(checked);
+        // Keep prior report object identity when the list is unchanged —
+        // otherwise Lupe's [report] effect remounts the PDF every poll tick.
+        setHistoryBases((prev) => (sameHistoryList(prev, checked) ? prev : checked));
         setHumanById((prev) => {
+          let changed = false;
           const next = { ...prev };
           for (const report of checked) {
-            if (!next[report.id]) next[report.id] = report.humanStatus;
+            if (!next[report.id]) {
+              next[report.id] = report.humanStatus;
+              changed = true;
+            }
           }
-          return next;
+          return changed ? next : prev;
         });
       });
       void fetchLiveOutbox().then((result) => {
