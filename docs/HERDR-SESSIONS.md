@@ -51,6 +51,12 @@ Sub-Agents: `hc run` mit Parent; ohne `--outlive-parent` sterben sie mit dem Sta
 Start: `hc run --bg --name <n> <vorlage> "<auftrag>"`  
 Nicht das Modell raten — die Vorlage wählen.
 
+## Git / Merge (Oliver)
+
+- **Merge möglichst auto-committen** — nicht auf manuelle Bestätigung warten, wenn CI grün und keine Konflikte.
+- PR mergen / Commit pushen, sobald prüfbar fertig; Rückfragen nur bei Konflikten, Secrets oder Scope-Änderung.
+- Stacked/Feature-Branches: nach Merge lokal `git pull` und weitermachen.
+
 ## Session-Checkliste (kurz)
 
 1. Space = Hackathon-vienna-Repo; ein Tab pro Agent-Rolle.
@@ -58,3 +64,4 @@ Nicht das Modell raten — die Vorlage wählen.
 3. Codex-Zähler im Kopf: wie viele laufen gerade?
 4. Kundendaten? → nur `eu-daten` / Vibe.
 5. Eigene Notizen nie in `AGENTS.md` (wird überschrieben) → `AGENTS.local.md`.
+6. Merge: auto-commit, wenn grün — siehe oben.
