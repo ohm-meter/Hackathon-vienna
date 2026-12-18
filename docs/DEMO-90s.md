@@ -1,6 +1,6 @@
 # Demo 90 Sekunden
 
-Sprechtext für die Bühne. Vorher die Inbox leeren. Orange-Einstellungen nicht zeigen: das ist ein unbestätigter Entwurf.
+Sprechtext für die Bühne. Vorher die Inbox leeren. Die Prüfstufe ist sichtbar, wird in den 90 Sekunden aber nicht umgestellt: USt-Id und Lieferant stehen auf Orange, die IBAN-Zeilen bleiben „Immer rot“.
 
 ## Vorbereitung
 
@@ -24,7 +24,7 @@ Auf die Übersicht zeigen.
 
 **0:40–1:12**  
 Die angehaltene Rechnung in der Lupe öffnen. Zuerst auf die sichtbare IBAN zeigen, dann auf die IBAN im XML.  
-„Oben die IBAN, die ein Mensch liest. Unten eine andere, im XML. Dieselbe Rechnung, zwei Konten. Deshalb Rot. Anhalten.“
+„Oben die IBAN, die ein Mensch liest. Unten eine andere, im XML. Eine USt-Id könnte orange sein, zweite Prüfung. Die IBAN stellt niemand um. Deshalb Rot. Anhalten.“
 
 **1:12–1:30**  
 Auf „Zur Zahlung vorschlagen“ klicken. Den Hinweis zeigen: kein Versand, keine Zahlung.  
