@@ -4,6 +4,19 @@ Sprechtext für die Bühne. Orange liegt auf `main` (Prüfstufe sichtbar). In de
 
 **Live-Pfad (RR-9):** `pnpm dev:web` liest `outbox/reports/` (`rep-*.json` + `summary.json`). Ohne gültigen Lauf zeigt die Oberfläche keinen Fake-Erfolg.
 
+## Abgabe lokal (Copy-Paste)
+
+```bash
+git pull
+# Node 22, dann:
+pnpm install
+rm -f inbox/*.pdf && cp fixtures/invoices/*.pdf inbox/
+pnpm agent:run
+pnpm dev:web
+```
+
+Im Browser (`http://localhost:5173`): Übersicht **2 Vorschlagen + 1 Anhalten**, Hold `INV-2026-0099` vorausgewählt. Gezahlt/gesendet wird nie.
+
 ## Vorbereitung (Live-Pfad)
 
 In `inbox/` liegen drei erfundene Dateien:
