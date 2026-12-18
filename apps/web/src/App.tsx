@@ -1,5 +1,6 @@
 import { type InspectionReport } from "@rr/shared";
 import { useEffect, useMemo, useState } from "react";
+import { CheckPopup } from "./components/CheckPopup";
 import { Workbench } from "./components/Workbench";
 import { nextHumanStatus, type HumanAction } from "./lib/human-status";
 import {
@@ -28,6 +29,7 @@ export function App() {
   const [selectedId, setSelectedId] = useState("");
   const [settings, setSettings] = useState<OrangeSettings>(DEFAULT_ORANGE_SETTINGS);
   const [settingsReady, setSettingsReady] = useState(false);
+  const [popupOpen, setPopupOpen] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,7 +125,15 @@ export function App() {
     ) : null;
 
   return (
-    <Workbench
+    <>
+      {popupOpen && settingsReady && load.status === "ready" && reports.length > 0 ? (
+        <CheckPopup
+          reports={reports}
+          settings={settings}
+          onClose={() => setPopupOpen(false)}
+        />
+      ) : null}
+      <Workbench
       reports={reports}
       selected={selected}
       selectedBase={selectedBase}
@@ -135,5 +145,6 @@ export function App() {
       meta={meta}
       notice={notice}
     />
+    </>
   );
 }

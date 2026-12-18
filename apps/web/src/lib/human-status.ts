@@ -111,3 +111,9 @@ export function summarize(
   }
   return counts;
 }
+
+/** Popup line after a batch. One invoice keeps the singular. */
+export function checkedHeading(count: number): string {
+  if (count === 1) return "1 Rechnung geprüft";
+  return `${count} Rechnungen geprüft`;
+}
