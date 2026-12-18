@@ -1,12 +1,10 @@
 import type { InspectionReport } from "@rr/shared";
 import {
+  ampelHint,
+  ampelLabel,
   ampelTone,
   canPropose,
   HUMAN_STATUS_LABEL,
-  ORANGE_HINT,
-  ORANGE_LABEL,
-  VERDICT_HINT,
-  VERDICT_LABEL,
   type HumanAction,
 } from "../lib/human-status";
 import { checkReason } from "../lib/check-reasons";
@@ -34,8 +32,6 @@ export function HitlPanel({
 }) {
   const tone = ampelTone(report, settings);
   const proposeAllowed = canPropose(tone);
-  const label = tone === "orange" ? ORANGE_LABEL : VERDICT_LABEL[report.verdict];
-  const hint = tone === "orange" ? ORANGE_HINT : VERDICT_HINT[report.verdict];
   return (
     <aside className="panel">
       <p className="panel-kicker">Prüfung</p>
@@ -45,10 +41,10 @@ export function HitlPanel({
         data-value={report.verdict}
         data-tone={tone}
       >
-        {label}
+        {ampelLabel(report, settings)}
       </p>
       <p className="ampel-hint" data-testid="ampel-hint">
-        {hint}
+        {ampelHint(report, settings)}
       </p>
       <p className="status" data-testid="human-status" data-value={report.humanStatus}>
         {HUMAN_STATUS_LABEL[report.humanStatus]}
