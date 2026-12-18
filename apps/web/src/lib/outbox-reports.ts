@@ -151,10 +151,14 @@ export function buildOutboxPayload(input: {
 
 /** Browser fetch against the Vite outbox middleware. */
 export async function fetchLiveOutbox(
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl?: typeof fetch,
 ): Promise<OutboxLoadResult> {
+  // Never pass unbound `fetch` as a default arg — calling it unbound drops
+  // `this` / Window and throws in browsers (loader would always fetch_failed).
+  const doFetch = fetchImpl ?? ((...args: Parameters<typeof fetch>) =>
+    globalThis.fetch(...args));
   try {
-    const res = await fetchImpl("/api/outbox");
+    const res = await doFetch("/api/outbox");
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as OutboxLoadFail | null;
       if (body && body.ok === false && body.reason) return body;

@@ -112,4 +112,32 @@ describe("fetchLiveOutbox", () => {
       hold: 1,
     });
   });
+
+  it("calls globalThis.fetch without requiring a bound this", async () => {
+    const payload = {
+      summary: liveSummary,
+      reports: [samplePropose, sampleProposeB, sampleHold],
+    };
+    // Mimic browser fetch: unbound call throws (Illegal invocation).
+    function windowFetch(this: unknown, _input: RequestInfo | URL) {
+      if (this == null) {
+        throw new TypeError("Failed to execute 'fetch': Illegal invocation");
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => payload,
+      });
+    }
+    const previous = globalThis.fetch;
+    // @ts-expect-error test double with a subset of Response
+    globalThis.fetch = windowFetch;
+    try {
+      // Default path must not pass unbound fetch as a free function.
+      const result = await fetchLiveOutbox();
+      expect(result.ok).toBe(true);
+    } finally {
+      globalThis.fetch = previous;
+    }
+  });
 });
