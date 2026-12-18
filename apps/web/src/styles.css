@@ -622,3 +622,9 @@ button {
     grid-column: auto;
   }
 }
+
+/* RR-15 */
+.export-decisions {
+  width: 100%;
+  margin: 0.75rem 0;
+}

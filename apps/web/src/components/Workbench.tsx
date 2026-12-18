@@ -15,6 +15,7 @@ export function Workbench({
   onSelect,
   onDecide,
   onSettings,
+  onExport,
   queueLabel = "Auf dem Tisch",
   meta,
   notice,
@@ -26,6 +27,7 @@ export function Workbench({
   onSelect: (id: string) => void;
   onDecide: (action: HumanAction) => void;
   onSettings: (next: OrangeSettings) => void;
+  onExport?: () => void;
   queueLabel?: string;
   meta?: string;
   notice?: ReactNode;
@@ -78,6 +80,16 @@ export function Workbench({
               })}
             </ul>
           </nav>
+          {onExport && reports.length > 0 ? (
+            <button
+              type="button"
+              className="btn-secondary export-decisions"
+              data-testid="export-decisions"
+              onClick={onExport}
+            >
+              Entscheidungen exportieren (CSV)
+            </button>
+          ) : null}
           <details className="settings-drawer">
             <summary>Prüfstufe</summary>
             <OrangeSettingsPanel value={settings} onChange={onSettings} />

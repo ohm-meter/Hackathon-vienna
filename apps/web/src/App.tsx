@@ -1,6 +1,13 @@
-import { type InspectionReport } from "@rr/shared";
 import { useEffect, useMemo, useState } from "react";
 import { Workbench } from "./components/Workbench";
+import {
+  applyDecisions,
+  DECISIONS_KEY,
+  decisionsCsv,
+  loadDecisions,
+  recordDecision,
+  type DecisionStore,
+} from "./lib/decisions";
 import { nextHumanStatus, type HumanAction } from "./lib/human-status";
 import {
   DEFAULT_ORANGE_SETTINGS,
@@ -13,9 +20,10 @@ import { fetchLiveOutbox, outboxFailMessage } from "./lib/outbox-reports";
 
 export function App() {
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
-  const [humanById, setHumanById] = useState<
-    Record<string, InspectionReport["humanStatus"]>
-  >({});
+  // RR-15: decisions persist in localStorage, keyed by file + content.
+  const [decisions, setDecisions] = useState<DecisionStore>(() =>
+    loadDecisions(localStorage.getItem(DECISIONS_KEY)),
+  );
   const [selectedId, setSelectedId] = useState("");
   const [settings, setSettings] = useState<OrangeSettings>(DEFAULT_ORANGE_SETTINGS);
   const [settingsReady, setSettingsReady] = useState(false);
@@ -38,21 +46,17 @@ export function App() {
     };
   }, []);
 
-  // New run: drop decisions for reports that are gone, keep the selection.
+  // New run: keep the selection if that invoice is still there.
   const runKey = load.status === "ready" ? load.summary.generatedAt : load.status;
   useEffect(() => {
-    if (load.status !== "ready") {
-      setHumanById({});
-      setSelectedId("");
-      return;
-    }
-    setHumanById((prev) =>
-      Object.fromEntries(
-        load.bases.map((r) => [r.id, prev[r.id] ?? r.humanStatus]),
-      ),
+    setSelectedId((prev) =>
+      load.status === "ready" ? keepSelection(prev, load.bases) : "",
     );
-    setSelectedId((prev) => keepSelection(prev, load.bases));
   }, [runKey]);
+
+  useEffect(() => {
+    localStorage.setItem(DECISIONS_KEY, JSON.stringify(decisions));
+  }, [decisions]);
 
   useEffect(() => {
     setSettings(loadOrangeSettings(localStorage.getItem(ORANGE_SETTINGS_KEY)));
@@ -64,14 +68,7 @@ export function App() {
   }, [settings, settingsReady]);
 
   const bases = load.status === "ready" ? load.bases : [];
-  const reports = useMemo(
-    () =>
-      bases.map((base) => ({
-        ...base,
-        humanStatus: humanById[base.id] ?? base.humanStatus,
-      })),
-    [bases, humanById],
-  );
+  const reports = useMemo(() => applyDecisions(bases, decisions), [bases, decisions]);
   const selected =
     reports.find((r) => r.id === selectedId) ??
     reports.find((r) => r.verdict === "hold") ??
@@ -83,10 +80,19 @@ export function App() {
 
   function decide(action: HumanAction) {
     if (!selected) return;
-    setHumanById((prev) => ({
-      ...prev,
-      [selected.id]: nextHumanStatus(action),
-    }));
+    const base = bases.find((r) => r.id === selected.id);
+    if (!base) return;
+    setDecisions((prev) => recordDecision(prev, base, nextHumanStatus(action), new Date()));
+  }
+
+  function exportDecisions() {
+    const csv = decisionsCsv(bases, decisions);
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `entscheidungen-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   const meta =
@@ -127,6 +133,7 @@ export function App() {
       onSelect={setSelectedId}
       onDecide={decide}
       onSettings={setSettings}
+      onExport={exportDecisions}
       queueLabel="Berichte (outbox/reports)"
       meta={meta}
       notice={notice}
