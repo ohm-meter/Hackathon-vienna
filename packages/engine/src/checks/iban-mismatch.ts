@@ -180,3 +180,39 @@ export function checkVatIdTextVsXml(
         layer: "xml",
       };
 }
+
+/** Amount as integer cents; amounts are "1190.00"-style on both layers. */
+function toCents(amount: string): number | undefined {
+  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(amount.trim());
+  if (!m) return undefined;
+  return Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0"));
+}
+
+/**
+ * What the clerk approves (page) must be what the ERP pays (XML).
+ * Not a core check: only a proven difference changes the verdict.
+ */
+export function checkAmountTextVsXml(
+  visualAmount: string | undefined,
+  xmlAmount: string | undefined,
+): CheckResult {
+  const id = "amount-text-vs-xml";
+  const a = visualAmount ? toCents(visualAmount) : undefined;
+  const b = xmlAmount ? toCents(xmlAmount) : undefined;
+  if (a === undefined || b === undefined) {
+    return {
+      id,
+      status: "not_checkable",
+      evidence: `Amount missing or unreadable (visual: ${visualAmount ?? "—"}, XML: ${xmlAmount ?? "—"})`,
+      layer: "xml",
+    };
+  }
+  return a === b
+    ? { id, status: "pass", evidence: `Amounts match (${visualAmount})`, layer: "xml" }
+    : {
+        id,
+        status: "fail",
+        evidence: `Visual amount ${visualAmount} ≠ XML amount ${xmlAmount}`,
+        layer: "xml",
+      };
+}

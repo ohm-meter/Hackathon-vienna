@@ -33,6 +33,7 @@ Keine Extract-Funktion wirft: Unlesbares kommt als typisiertes Ergebnis zurück 
 | `iban-text-vs-xml` | sichtbare IBAN ≠ XML-IBAN |
 | `iban-mod97` | eine IBAN besteht ISO-13616-mod-97 nicht |
 | `vatid-text-vs-xml` | sichtbare USt-ID ≠ XML-USt-ID (nur wenn beide vorhanden) |
+| `amount-text-vs-xml` | sichtbarer Zahlbetrag ≠ XML-Zahlbetrag (auf den Cent; fehlt einer → `not_checkable`, blockiert allein nicht) |
 | `vendor-list` | bekannter Lieferant (per USt-ID) mit anderer IBAN, oder IBAN gehört einem anderen Lieferanten |
 
 `vendor-list` ist **nur** `pass`, wenn die USt-ID einen Lieferanten aus `vendors.json` trifft **und** dessen IBAN die XML-IBAN ist. Unbekannter Lieferant oder keine USt-ID → `not_checkable`.
@@ -69,6 +70,15 @@ pnpm agent:run     # inbox/*.pdf → outbox/reports/
 ## Tests ohne echte Fixtures
 
 `@rr/engine/testing` (nur Tests, `pdf-lib` ist devDependency) erzeugt fiktive Factur-X-artige PDFs: `makeInvoicePdf`, `ciiInvoiceXml`, `visibleLines`.
+
+## Attack gallery (RR-10)
+
+`fixtures/attacks/` — fünf erfundene Angriffe, je ein Trick, alle → `hold`: Betrag manipuliert, zweites XML im PDF, zusätzliche „DE 12 …“-IBAN, Lieferant vertauscht, saubere Fälschung (beide Ebenen Angreifer-IBAN). Details und erwarteter Check: `fixtures/attacks/README.md`. Neu erzeugen: `pnpm fixtures:attacks` (byte-identisch; ein Test prüft, dass die Dateien aktuell sind).
+
+```bash
+cp fixtures/invoices/*.pdf fixtures/attacks/*.pdf inbox/ && pnpm agent:run
+# → processed 7, propose_pay 1, hold 6
+```
 
 ## Grenzen (P0)
 

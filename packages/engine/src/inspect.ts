@@ -5,6 +5,7 @@
  */
 import type { CheckResult, InspectionReport } from "@rr/shared";
 import {
+  checkAmountTextVsXml,
   checkIbanTextVsXml,
   checkIbansMod97,
   checkIbanUnique,
@@ -39,6 +40,7 @@ export function inspectLayers(input: InspectInput): InspectResult {
     checkIbanTextVsXml(visual?.iban, xml?.iban),
     checkIbansMod97(visual?.iban, xml?.iban),
     ...(vatCheck ? [vatCheck] : []),
+    checkAmountTextVsXml(visual?.amountDue, xml?.amountDue),
     checkVendorIban(xml?.iban, vendors, xml?.vatId ?? visual?.vatId),
   ];
   return { checks, verdict: decideVerdict(checks) };

@@ -70,8 +70,13 @@ export type InvoicePdfOptions = {
   extraAttachments?: { name: string; content: string }[];
 };
 
+/** Fixed timestamp: the same options always give byte-identical PDFs. */
+const FIXED_DATE = new Date("2026-12-01T09:00:00.000Z");
+
 export async function makeInvoicePdf(o: InvoicePdfOptions): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
+  doc.setCreationDate(FIXED_DATE);
+  doc.setModificationDate(FIXED_DATE);
   const page = doc.addPage();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   o.lines.forEach((line, i) =>
@@ -81,15 +86,19 @@ export async function makeInvoicePdf(o: InvoicePdfOptions): Promise<Uint8Array> 
     await doc.attach(new TextEncoder().encode(o.xml), "factur-x.xml", {
       mimeType: "text/xml",
       afRelationship: AFRelationship.Alternative,
+      creationDate: FIXED_DATE,
+      modificationDate: FIXED_DATE,
     });
   }
   for (const a of o.extraAttachments ?? []) {
     await doc.attach(new TextEncoder().encode(a.content), a.name, {
       mimeType: "text/xml",
       afRelationship: AFRelationship.Alternative,
+      creationDate: FIXED_DATE,
+      modificationDate: FIXED_DATE,
     });
   }
-  return doc.save();
+  return doc.save({ updateFieldAppearances: false });
 }
 
 /** Visible lines of a fictional invoice. */

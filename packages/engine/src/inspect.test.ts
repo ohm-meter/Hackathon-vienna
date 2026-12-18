@@ -20,8 +20,8 @@ const status = (r: ReturnType<typeof inspectLayers>, id: string) =>
 describe("inspectLayers", () => {
   it("proposes pay for a clean invoice from a known vendor", () => {
     const r = inspectLayers({
-      visual: { iban: "DE89 3704 0044 0532 0130 00", vatId: KNOWN_VAT },
-      xml: { iban: KNOWN_IBAN, vatId: KNOWN_VAT },
+      visual: { iban: "DE89 3704 0044 0532 0130 00", vatId: KNOWN_VAT, amountDue: "1190.00" },
+      xml: { iban: KNOWN_IBAN, vatId: KNOWN_VAT, amountDue: "1190.00" },
       vendors,
     });
     expect(r.checks.every((c) => c.status === "pass")).toBe(true);
@@ -143,6 +143,32 @@ describe("review regressions", () => {
     });
     expect(status(r, "vendor-list")).toBe("not_checkable");
     expect(r.verdict).toBe("unverifiable");
+  });
+});
+
+describe("amount text vs XML (RR-11)", () => {
+  const layers = (visualAmount?: string, xmlAmount?: string) => ({
+    visual: { iban: KNOWN_IBAN, vatId: KNOWN_VAT, amountDue: visualAmount },
+    xml: { iban: KNOWN_IBAN, vatId: KNOWN_VAT, amountDue: xmlAmount },
+    vendors,
+  });
+
+  it("holds when the page and the XML show different amounts", () => {
+    const r = inspectLayers(layers("1190.00", "11900.00"));
+    expect(status(r, "amount-text-vs-xml")).toBe("fail");
+    expect(r.verdict).toBe("hold");
+  });
+
+  it("passes equal amounts, also written with one decimal", () => {
+    const r = inspectLayers(layers("1190.5", "1190.50"));
+    expect(status(r, "amount-text-vs-xml")).toBe("pass");
+    expect(r.verdict).toBe("propose_pay");
+  });
+
+  it("a missing amount is not_checkable but does not block on its own", () => {
+    const r = inspectLayers(layers(undefined, "1190.00"));
+    expect(status(r, "amount-text-vs-xml")).toBe("not_checkable");
+    expect(r.verdict).toBe("propose_pay");
   });
 });
 

@@ -112,6 +112,21 @@ describe("extractInvoice (generated Factur-X-style PDFs)", () => {
   });
 });
 
+describe("amount mismatch on a generated PDF (RR-11)", () => {
+  it("page 1.190,00 EUR vs XML 11900.00 → hold", async () => {
+    const bytes = await makeInvoicePdf({
+      lines: visibleLines({ iban: KNOWN, amount: "1.190,00" }),
+      xml: ciiInvoiceXml({ payeeIbans: [KNOWN], amountDue: "11900.00" }),
+    });
+    const r = await extractInvoice(bytes);
+    expect(r.visual?.amountDue).toBe("1190.00");
+    expect(r.xml?.amountDue).toBe("11900.00");
+    const { checks, verdict } = inspectLayers({ ...r, vendors });
+    expect(checks.find((c) => c.id === "amount-text-vs-xml")?.status).toBe("fail");
+    expect(verdict).toBe("hold");
+  });
+});
+
 describe("real RR-2 fixture PDFs (fixtures/invoices)", () => {
   const fixture = (name: string) =>
     new Uint8Array(
