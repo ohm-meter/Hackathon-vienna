@@ -177,6 +177,7 @@ export function Lupe({ report }: { report: InspectionReport }) {
         <h2>Lupe</h2>
         <p>{report.sourceFile}</p>
       </div>
+      <div className="page-well">
       <div
         className="page-stage"
         onMouseMove={moveLens}
@@ -201,6 +202,7 @@ export function Lupe({ report }: { report: InspectionReport }) {
             </div>
           </div>
         ) : null}
+      </div>
       </div>
       {readout}
       {error ? (

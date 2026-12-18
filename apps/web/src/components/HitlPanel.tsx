@@ -30,7 +30,7 @@ export function HitlPanel({
   const hint = tone === "orange" ? ORANGE_HINT : VERDICT_HINT[report.verdict];
   return (
     <aside className="panel">
-      <h1>Prüfung</h1>
+      <p className="panel-kicker">Prüfung</p>
       <p
         className={`verdict ${report.verdict} tone-${tone}`}
         data-testid="verdict"
@@ -45,11 +45,11 @@ export function HitlPanel({
       <p className="status" data-testid="human-status" data-value={report.humanStatus}>
         {HUMAN_STATUS_LABEL[report.humanStatus]}
       </p>
-      <ul>
+      <ul className="checks">
         {report.checks.map((check) => (
-          <li key={check.id}>
-            <strong>{check.id}</strong>: {CHECK_LABEL[check.status]}
-            <br />
+          <li key={check.id} className={`check ${check.status}`}>
+            <span className="check-status">{CHECK_LABEL[check.status]}</span>
+            <strong>{check.id}</strong>
             <span className="evidence">{check.evidence}</span>
           </li>
         ))}
@@ -57,6 +57,7 @@ export function HitlPanel({
       <div className="hitl">
         <button
           type="button"
+          className="btn-primary"
           data-testid="hitl-propose"
           aria-pressed={report.humanStatus === "proposed"}
           onClick={() => onDecide("propose")}
@@ -65,6 +66,7 @@ export function HitlPanel({
         </button>
         <button
           type="button"
+          className="btn-secondary"
           data-testid="hitl-hold"
           aria-pressed={report.humanStatus === "held"}
           onClick={() => onDecide("hold")}
