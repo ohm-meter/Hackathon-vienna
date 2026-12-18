@@ -18,17 +18,36 @@ export type DecisionStore = Record<string, Decision>;
 
 const STATUSES = new Set(["awaiting_human", "proposed", "held", "dismissed"]);
 
-export function decisionKey(report: InspectionReport): string {
-  const file = report.sourceFile.split(/[\\/]/).pop() ?? report.sourceFile;
+/**
+ * Content fingerprint: file name, every extracted field of both layers
+ * (IBANs, amounts, invoice numbers, VAT ids, excerpts) and every check with
+ * its evidence. Any change in what was checked gives a new key.
+ * Null when the report has too little identity (no IBAN and no invoice
+ * number on either layer, e.g. an unreadable PDF): such decisions are never
+ * restored from storage across runs.
+ */
+export function decisionKey(report: InspectionReport): string | null {
   const v = report.layers.visual ?? {};
   const x = report.layers.xml ?? {};
+  if (!v.iban && !x.iban && !v.invoiceNumber && !x.invoiceNumber) return null;
+  const file = report.sourceFile.split(/[\\/]/).pop() ?? report.sourceFile;
+  const layer = (l: typeof v) =>
+    [l.invoiceNumber, l.iban, l.amountDue, l.vatId, l.rawExcerpt].map((f) => f ?? "");
   return JSON.stringify([
     file,
-    v.invoiceNumber ?? "", x.invoiceNumber ?? "",
-    v.iban ?? "", x.iban ?? "",
-    v.amountDue ?? "", x.amountDue ?? "",
+    layer(v),
+    layer(x),
     report.verdict,
+    report.checks.map((c) => [c.id, c.status, c.evidence]),
   ]);
+}
+
+/**
+ * Identity used for decisions and selection. Reports without enough
+ * identity get a key that is only valid for this run (createdAt).
+ */
+export function identityKey(report: InspectionReport): string {
+  return decisionKey(report) ?? JSON.stringify(["run-only", report.sourceFile, report.createdAt]);
 }
 
 /** Tolerant parse: anything malformed is dropped, never trusted. */
@@ -60,7 +79,7 @@ export function applyDecisions(
   store: DecisionStore,
 ): InspectionReport[] {
   return reports.map((r) => {
-    const d = store[decisionKey(r)];
+    const d = store[identityKey(r)];
     return d ? { ...r, humanStatus: d.status } : r;
   });
 }
@@ -71,7 +90,7 @@ export function recordDecision(
   status: InspectionReport["humanStatus"],
   now: Date,
 ): DecisionStore {
-  return { ...store, [decisionKey(report)]: { status, decidedAt: now.toISOString() } };
+  return { ...store, [identityKey(report)]: { status, decidedAt: now.toISOString() } };
 }
 
 function csvCell(value: string): string {
@@ -84,7 +103,7 @@ function csvCell(value: string): string {
 export function decisionsCsv(reports: InspectionReport[], store: DecisionStore): string {
   const header = ["Datei", "Rechnung", "Urteil (Code)", "Entscheidung (Mensch)", "Entschieden am"];
   const rows = reports.map((r) => {
-    const d = store[decisionKey(r)];
+    const d = store[identityKey(r)];
     return [
       r.sourceFile.split(/[\\/]/).pop() ?? r.sourceFile,
       r.layers.visual?.invoiceNumber ?? r.layers.xml?.invoiceNumber ?? "",

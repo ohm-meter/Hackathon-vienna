@@ -33,6 +33,24 @@ describe("decisions", () => {
     expect(applyDecisions([replaced], store)[0]!.humanStatus).toBe("awaiting_human");
   });
 
+  it("a replaced file with only a different VAT id does not inherit the decision", () => {
+    const store = recordDecision({}, hold, "proposed", at);
+    const replaced: InspectionReport = {
+      ...hold,
+      layers: { ...hold.layers, xml: { ...hold.layers.xml, vatId: "ATU12345678" } },
+    };
+    expect(applyDecisions([replaced], store)[0]!.humanStatus).toBe("awaiting_human");
+  });
+
+  it("a report without identity (unreadable PDF) is never restored in a later run", () => {
+    const bare: InspectionReport = { ...hold, layers: {}, createdAt: "2026-12-18T14:00:00.000Z" };
+    expect(decisionKey(bare)).toBeNull();
+    const store = recordDecision({}, bare, "proposed", at);
+    expect(applyDecisions([bare], store)[0]!.humanStatus).toBe("proposed"); // same run
+    const nextRun = { ...bare, createdAt: "2026-12-18T15:00:00.000Z" };
+    expect(applyDecisions([nextRun], store)[0]!.humanStatus).toBe("awaiting_human");
+  });
+
   it("drops malformed stored data instead of trusting it", () => {
     expect(loadDecisions("not json")).toEqual({});
     expect(loadDecisions("[1,2]")).toEqual({});
