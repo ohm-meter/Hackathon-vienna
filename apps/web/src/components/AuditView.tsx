@@ -11,6 +11,7 @@ export function AuditView() {
   const [payload, setPayload] = useState<AuditPayload | null>(null);
   const [error, setError] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -18,6 +19,7 @@ export function AuditView() {
       setPayload(r.payload);
       setError(r.error);
       setLoading(false);
+      setCheckedAt(new Date());
     });
   }, []);
 
@@ -34,15 +36,25 @@ export function AuditView() {
     <section className="audit-view" data-testid="audit-view" aria-busy={loading}>
       <div className={`audit-banner ${banner.tone}`} data-testid="audit-banner" data-tone={banner.tone}>
         <span>{banner.text}</span>
-        <button type="button" className="btn-secondary" onClick={load}>
-          Neu prüfen
-        </button>
+        <span className="audit-checked">
+          {checkedAt ? `geprüft ${checkedAt.toLocaleTimeString("de-AT")}` : ""}
+          <button
+            type="button"
+            className="btn-secondary"
+            data-testid="audit-recheck"
+            disabled={loading}
+            onClick={load}
+          >
+            {loading ? "Prüfe …" : "Kette jetzt prüfen"}
+          </button>
+        </span>
       </div>
       <p className="hint">
         Nur anhängen, nie umschreiben. Jede Zeile enthält den Hash der vorigen — eine
         geänderte, gelöschte oder vertauschte Zeile bricht die Kette; ein gekürztes Ende
         zeigt nur der Vergleich mit einem notierten Anker. Prüfen im Terminal:{" "}
-        <code>pnpm auditlog:verify</code>. Namen sind selbst eingetragen (kein Login).
+        <code>pnpm auditlog:verify</code>. Die Ansicht prüft alle 3 Sekunden neu. Namen
+        (Prüfer:in, oben) sind selbst eingetragen, kein Login.
       </p>
       {rows.length === 0 ? null : (
         <ol className="audit-list">

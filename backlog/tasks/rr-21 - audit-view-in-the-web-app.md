@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@balazs'
 created_date: '2026-12-18T14:58:52Z'
-updated_date: '2026-12-18T15:10:01Z'
+updated_date: '2026-12-18T15:20:34Z'
 labels:
   - audit
   - ux
@@ -28,6 +28,12 @@ A second view next to the review desk that shows the audit log newest first and 
 - [x] #4 Reviewer name field (kept in the browser) is sent with each decision; empty name is logged as such
 - [x] #5 Tests for the view logic; pnpm check passes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Follow-up after first use: "Neu prüfen" gave no visible feedback when nothing changed → now "Kette jetzt prüfen" with "Prüfe …" and the time of the last check; the desk shows under which reviewer name a decision is logged (orange hint when empty). TOOLS.md: port 5173 taken by another Vite app → Vite uses the next port.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

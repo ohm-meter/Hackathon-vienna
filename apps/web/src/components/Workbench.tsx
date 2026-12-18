@@ -20,6 +20,7 @@ export function Workbench({
   meta,
   notice,
   nav,
+  reviewer,
 }: {
   reports: InspectionReport[];
   selected: InspectionReport | undefined;
@@ -34,6 +35,8 @@ export function Workbench({
   notice?: ReactNode;
   /** Header controls (view switch, reviewer name). */
   nav?: ReactNode;
+  /** Reviewer name shown with the decision buttons (audit log). */
+  reviewer?: string;
 }) {
   return (
     <div className="app">
@@ -104,7 +107,12 @@ export function Workbench({
         {selected && selectedBase ? (
           <main className="stage">
             <Lupe report={selectedBase} />
-            <HitlPanel report={selected} settings={settings} onDecide={onDecide} />
+            <HitlPanel
+              report={selected}
+              settings={settings}
+              onDecide={onDecide}
+              reviewer={reviewer}
+            />
           </main>
         ) : (
           <p className="hint empty-stage">Kein Bericht auf dem Tisch.</p>

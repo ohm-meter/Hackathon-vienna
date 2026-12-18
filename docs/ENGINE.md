@@ -96,6 +96,13 @@ pnpm agent:watch   # läuft weiter; Ctrl-C beendet
 - **Regeln für Entscheidungen (Server, unter der Sperre):** kein Wechsel ohne Änderung; „Vorschlagen“ ist verboten, sobald eine fest rote Prüfung fehlschlägt (nur einstellbare Prüfungen dürfen orange werden — wie am Prüftisch); `von` muss der zuletzt protokollierte Status genau dieser Berichtsversion sein. Sonst `409`.
 - **Nicht drin:** PDF-Text, Evidence-Texte, IBANs aus der PDF. Nur Namen, Hashes, Urteile, Check-Status, menschliche Entscheidungen.
 - **Prüfer:in** ist selbst eingetragen (kein Login) — die Kette beweist Reihenfolge und Unverändertheit, nicht die Identität.
+
+### In der Oberfläche (RR-21)
+
+- **Prüfer:in** (Feld oben rechts, bleibt im Browser): wird mit jeder Entscheidung und jedem Export ins Audit-Log geschrieben. Unter den Entscheidungs-Knöpfen steht, unter welchem Namen eingetragen wird; ohne Namen in Orange „ohne Namen“.
+- **Audit-Log** (Umschalter oben): alle Läufe, Entscheidungen und Exporte, neueste zuerst; ein Vorschlag gegen das Code-Urteil ist markiert. Das Banner zeigt „Kette intakt bis Eintrag #N · Anker …“ oder die erste gebrochene Zeile.
+- Die Ansicht prüft die Kette alle 3 Sekunden neu; **„Kette jetzt prüfen“** prüft sofort und zeigt die Uhrzeit der letzten Prüfung.
+- Eine Entscheidung zählt erst, wenn das Audit-Log sie angenommen hat. Sonst bleibt der Status unverändert und oben steht der Grund (z. B. „Rot kann nicht vorgeschlagen werden“).
 - **Grenze:** wer Schreibzugriff hat, kann die Datei komplett neu schreiben (alle Hashes neu berechnet) oder hinten kürzen. Das fällt nur gegen einen woanders festgehaltenen Anker auf. Kein Ersatz für ein manipulationssicheres Archiv; für P0 ausreichend.
 - Schlägt das Schreiben fehl, bleibt der Lauf gültig; CLI meldet `WARNING: audit_failed…`, die Oberfläche „⚠ Audit-Eintrag fehlgeschlagen“.
 

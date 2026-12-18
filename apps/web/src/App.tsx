@@ -306,7 +306,10 @@ export function App() {
           Audit-Log
         </button>
       </div>
-      <label className="reviewer-field">
+      <label
+        className="reviewer-field"
+        title="Wer entscheidet: wird mit jeder Entscheidung und jedem Export ins Audit-Log geschrieben (kein Login, selbst eingetragen)."
+      >
         Prüfer:in
         <input
           type="text"
@@ -343,6 +346,7 @@ export function App() {
         meta={meta}
         notice={view === "audit" ? <AuditView /> : notice}
         nav={nav}
+        reviewer={reviewer}
       />
     </>
   );
