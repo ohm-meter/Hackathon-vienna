@@ -14,6 +14,19 @@ describe("InspectionReportSchema", () => {
     const report = parseInspectionReport(raw);
     expect(report.verdict).toBe("hold");
     expect(report.humanStatus).toBe("awaiting_human");
+    expect(report.layers.visual?.invoiceNumber).toBe("INV-2026-0099");
+    expect(report.layers.visual?.amountDue).toBe("1190.00");
     expect(report.layers.xml?.iban).not.toBe(report.layers.visual?.iban);
+  });
+
+  it("validates demo propose fixtures", () => {
+    for (const name of ["sample-propose.json", "sample-propose-b.json"]) {
+      const report = parseInspectionReport(
+        JSON.parse(readFileSync(join(root, "fixtures/reports", name), "utf8")),
+      );
+      expect(report.verdict).toBe("propose_pay");
+      expect(report.humanStatus).toBe("awaiting_human");
+      expect(report.layers.visual?.iban).toBe(report.layers.xml?.iban);
+    }
   });
 });

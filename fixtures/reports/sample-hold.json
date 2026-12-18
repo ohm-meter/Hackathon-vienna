@@ -13,39 +13,39 @@
     {
       "id": "iban-mod97",
       "status": "pass",
-      "evidence": "Both IBANs pass ISO 13616 mod-97",
+      "evidence": "DE89370400440532013000, DE12500105170648489890 pass ISO 13616 mod-97",
       "layer": "system"
+    },
+    {
+      "id": "vatid-text-vs-xml",
+      "status": "pass",
+      "evidence": "VAT ids match (DE123456789)",
+      "layer": "xml"
     },
     {
       "id": "vendor-list",
       "status": "fail",
-      "evidence": "XML IBAN not in vendors.json for Lieferant GmbH Demo",
+      "evidence": "XML IBAN DE12500105170648489890 is not the known IBAN of Lieferant GmbH Demo (expected DE89370400440532013000)",
       "layer": "vendor"
-    },
-    {
-      "id": "vies-vat",
-      "status": "not_checkable",
-      "evidence": "VIES not in P0 scope",
-      "layer": "system"
     }
   ],
   "layers": {
     "visual": {
-      "iban": "DE89 3704 0044 0532 0130 00",
-      "amountDue": "529,87",
-      "invoiceNumber": "471102",
+      "iban": "DE89370400440532013000",
+      "amountDue": "1190.00",
+      "invoiceNumber": "INV-2026-0099",
       "vatId": "DE123456789",
-      "rawExcerpt": "IBAN DE89 3704 0044 0532 0130 00"
+      "rawExcerpt": "026-0099 Zahlbetrag: 1.190,00 EUR IBAN: DE89370400440532013000"
     },
     "xml": {
       "iban": "DE12500105170648489890",
-      "amountDue": "529.87",
-      "invoiceNumber": "471102",
+      "amountDue": "1190.00",
+      "invoiceNumber": "INV-2026-0099",
       "vatId": "DE123456789",
-      "rawExcerpt": "BT-84 DE12500105170648489890"
+      "rawExcerpt": "TypeCode>58</ram:TypeCode> <ram:PayeePartyCreditorFinancialAccount><ram:IBANID>DE12500105170648489890</ram:IBANID></ram:PayeePartyCreditorFinancialAccou"
     }
   },
-  "draftSupplierMessage": "Guten Tag, bei der Prüfung Ihrer E-Rechnung 471102 weicht die IBAN in den eingebetteten Rechnungsdaten von der auf dem PDF sichtbaren IBAN ab. Bitte senden Sie eine korrigierte Factur-X/ZUGFeRD-Datei. Diese Nachricht ist ein Entwurf und wurde nicht gesendet.",
-  "summary": "Hold: IBAN mismatch between visible PDF and embedded XML; awaiting human.",
-  "createdAt": "2026-12-18T12:00:00.000Z"
+  "draftSupplierMessage": "Guten Tag, bei der Prüfung Ihrer E-Rechnung INV-2026-0099 stimmen die Zahlungsdaten (IBAN) nicht überein. Bitte bestätigen Sie Ihre Bankverbindung auf einem bekannten Kanal und senden Sie eine korrigierte Factur-X/ZUGFeRD-Datei. Diese Nachricht ist ein Entwurf und wurde nicht gesendet.",
+  "summary": "Hold: Visual IBAN DE89370400440532013000 ≠ XML IBAN DE12500105170648489890; XML IBAN DE12500105170648489890 is not the known IBAN of Lieferant GmbH Demo (expected DE89370400440532013000); awaiting human.",
+  "createdAt": "2026-12-18T13:12:40.435Z"
 }

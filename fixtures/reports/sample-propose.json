@@ -1,0 +1,50 @@
+{
+  "id": "rep-sample-propose-001",
+  "sourceFile": "fixtures/invoices/clean-en16931.pdf",
+  "verdict": "propose_pay",
+  "humanStatus": "awaiting_human",
+  "checks": [
+    {
+      "id": "iban-text-vs-xml",
+      "status": "pass",
+      "evidence": "IBANs match (DE89370400440532013000)",
+      "layer": "xml"
+    },
+    {
+      "id": "iban-mod97",
+      "status": "pass",
+      "evidence": "DE89370400440532013000 passes ISO 13616 mod-97",
+      "layer": "system"
+    },
+    {
+      "id": "vatid-text-vs-xml",
+      "status": "pass",
+      "evidence": "VAT ids match (DE123456789)",
+      "layer": "xml"
+    },
+    {
+      "id": "vendor-list",
+      "status": "pass",
+      "evidence": "XML IBAN DE89370400440532013000 is the known IBAN of Lieferant GmbH Demo",
+      "layer": "vendor"
+    }
+  ],
+  "layers": {
+    "visual": {
+      "iban": "DE89370400440532013000",
+      "amountDue": "1190.00",
+      "invoiceNumber": "INV-2026-0042",
+      "vatId": "DE123456789",
+      "rawExcerpt": "026-0042 Zahlbetrag: 1.190,00 EUR IBAN: DE89370400440532013000"
+    },
+    "xml": {
+      "iban": "DE89370400440532013000",
+      "amountDue": "1190.00",
+      "invoiceNumber": "INV-2026-0042",
+      "vatId": "DE123456789",
+      "rawExcerpt": "TypeCode>58</ram:TypeCode> <ram:PayeePartyCreditorFinancialAccount><ram:IBANID>DE89370400440532013000</ram:IBANID></ram:PayeePartyCreditorFinancialAccou"
+    }
+  },
+  "summary": "Propose pay: IBAN text = XML, mod-97 ok, known vendor IBAN; awaiting human.",
+  "createdAt": "2026-12-18T13:12:40.309Z"
+}
