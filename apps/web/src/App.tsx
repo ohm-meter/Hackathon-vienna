@@ -24,6 +24,7 @@ import {
   fetchCheckedHistory,
   fetchLiveOutbox,
   outboxFailMessage,
+  sameHistoryList,
   sameOutboxBatch,
 } from "./lib/outbox-reports";
 import { shortcutFor, stepSelection } from "./lib/shortcuts";
@@ -85,7 +86,9 @@ export function App() {
     const pollHistory = async () => {
       const checked = await fetchCheckedHistory(withTimeout);
       if (cancelled) return;
-      setHistoryBases(checked);
+      // Keep prior report object identity when the list is unchanged —
+      // otherwise Lupe's [report] effect remounts the PDF every poll tick (#21).
+      setHistoryBases((prev) => (sameHistoryList(prev, checked) ? prev : checked));
       timers.push(window.setTimeout(() => void pollHistory(), 1000));
     };
 

@@ -160,6 +160,22 @@ export function sameOutboxBatch(
   return previous.reportIds.every((id, index) => id === next.reportIds[index]);
 }
 
+/**
+ * Same standing history list (id + createdAt). Polling must keep object
+ * identity so Lupe/PDF does not remount and flash the page canvas white.
+ */
+export function sameHistoryList(
+  previous: InspectionReport[],
+  next: InspectionReport[],
+): boolean {
+  if (previous.length !== next.length) return false;
+  return previous.every(
+    (report, index) =>
+      report.id === next[index]?.id &&
+      report.createdAt === next[index]?.createdAt,
+  );
+}
+
 /** Standing list. One unreadable file does not hide the others. Newest first. */
 export function parseCheckedHistory(raws: unknown[]): InspectionReport[] {
   const reports: InspectionReport[] = [];
