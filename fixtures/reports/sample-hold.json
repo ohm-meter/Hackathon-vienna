@@ -1,0 +1,51 @@
+{
+  "id": "rep-sample-hold-001",
+  "sourceFile": "fixtures/invoices/mismatch-iban.pdf",
+  "verdict": "hold",
+  "humanStatus": "awaiting_human",
+  "checks": [
+    {
+      "id": "iban-text-vs-xml",
+      "status": "fail",
+      "evidence": "Visual IBAN DE89370400440532013000 ≠ XML IBAN DE12500105170648489890",
+      "layer": "xml"
+    },
+    {
+      "id": "iban-mod97",
+      "status": "pass",
+      "evidence": "Both IBANs pass ISO 13616 mod-97",
+      "layer": "system"
+    },
+    {
+      "id": "vendor-list",
+      "status": "fail",
+      "evidence": "XML IBAN not in vendors.json for Lieferant GmbH Demo",
+      "layer": "vendor"
+    },
+    {
+      "id": "vies-vat",
+      "status": "not_checkable",
+      "evidence": "VIES not in P0 scope",
+      "layer": "system"
+    }
+  ],
+  "layers": {
+    "visual": {
+      "iban": "DE89 3704 0044 0532 0130 00",
+      "amountDue": "529,87",
+      "invoiceNumber": "471102",
+      "vatId": "DE123456789",
+      "rawExcerpt": "IBAN DE89 3704 0044 0532 0130 00"
+    },
+    "xml": {
+      "iban": "DE12500105170648489890",
+      "amountDue": "529.87",
+      "invoiceNumber": "471102",
+      "vatId": "DE123456789",
+      "rawExcerpt": "BT-84 DE12500105170648489890"
+    }
+  },
+  "draftSupplierMessage": "Guten Tag, bei der Prüfung Ihrer E-Rechnung 471102 weicht die IBAN in den eingebetteten Rechnungsdaten von der auf dem PDF sichtbaren IBAN ab. Bitte senden Sie eine korrigierte Factur-X/ZUGFeRD-Datei. Diese Nachricht ist ein Entwurf und wurde nicht gesendet.",
+  "summary": "Hold: IBAN mismatch between visible PDF and embedded XML; awaiting human.",
+  "createdAt": "2026-12-18T12:00:00.000Z"
+}

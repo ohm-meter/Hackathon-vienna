@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Lieferant GmbH Demo",
+    "vatId": "DE123456789",
+    "iban": "DE89370400440532013000",
+    "note": "Fictional — known good IBAN for demo vendor"
+  },
+  {
+    "name": "Musterhandel AT Demo",
+    "vatId": "ATU12345678",
+    "iban": "AT611904300234573201",
+    "note": "Fictional AT vendor"
+  },
+  {
+    "name": "Beispiel SARL FR Demo",
+    "vatId": "FR40303265045",
+    "iban": "FR1420041010050500013M02606",
+    "note": "Fictional FR vendor"
+  }
+]
