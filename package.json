@@ -5,12 +5,14 @@
   "type": "module",
   "packageManager": "pnpm@9.15.0",
   "scripts": {
+    "preinstall": "node scripts/check-toolchain.mjs",
     "check": "pnpm -r run typecheck && pnpm -r run test",
     "test": "pnpm -r run test",
     "typecheck": "pnpm -r run typecheck",
     "dev:web": "pnpm --filter @rr/web dev",
     "agent:run": "pnpm --filter @rr/agent start",
-    "fixtures:attacks": "pnpm --filter @rr/agent exec tsx src/make-attack-gallery.ts"
+    "fixtures:attacks": "pnpm --filter @rr/agent exec tsx src/make-attack-gallery.ts",
+    "agent:watch": "pnpm --filter @rr/agent watch"
   },
   "engines": {
     "node": ">=22"

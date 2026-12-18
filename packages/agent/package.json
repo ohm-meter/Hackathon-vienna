@@ -5,7 +5,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests",
-    "start": "tsx src/meta.ts"
+    "start": "tsx src/meta.ts",
+    "watch": "tsx src/watch-cli.ts"
   },
   "dependencies": {
     "@rr/engine": "workspace:*",

@@ -67,6 +67,18 @@ pnpm agent:run     # inbox/*.pdf → outbox/reports/
 - Alte `rep-*.json` und `summary.json` werden zu Beginn gelöscht. Fehlt `inbox/` oder ist `outbox/reports` ein Symlink, bricht der Lauf ab, ohne etwas zu löschen.
 - Kein Demo-Fallback mehr: leere Inbox → `processed: 0`. Für die UI ohne Inbox: `fixtures/reports/sample-{propose,propose-b,hold}.json` (Engine-Wahrheit aus einem echten `pnpm agent:run`).
 
+### Watch-Modus (RR-12)
+
+```bash
+pnpm agent:watch   # läuft weiter; Ctrl-C beendet
+```
+
+- Erster Lauf sofort, danach ein neuer Lauf, sobald PDFs in `inbox/` dazukommen, ersetzt oder gelöscht werden (ca. 0,5 s nach dem letzten Dateiereignis — mehrere Dateien auf einmal = ein Lauf).
+- Jeder Lauf verarbeitet die **ganze** Inbox und schreibt `summary.json` zuletzt → Berichte und Summary passen immer zusammen.
+- Läufe überlappen nie; eine Änderung während eines Laufs löst genau einen Folgelauf aus.
+- Die Web-UI lädt die Berichte beim Öffnen: nach „run done“ Seite neu laden.
+- Demo: `pnpm agent:watch` in einem Terminal, `pnpm dev:web` im zweiten, dann PDFs in `inbox/` ziehen.
+
 ## Tests ohne echte Fixtures
 
 `@rr/engine/testing` (nur Tests, `pdf-lib` ist devDependency) erzeugt fiktive Factur-X-artige PDFs: `makeInvoicePdf`, `ciiInvoiceXml`, `visibleLines`.
