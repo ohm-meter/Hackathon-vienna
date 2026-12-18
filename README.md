@@ -10,7 +10,14 @@ Vollständiger Self-Serve-Pfad (Voraussetzungen → Lupe → Checkliste): **[doc
 90s-Pitch (Bühne): **[docs/DEMO-90s.md](docs/DEMO-90s.md)**
 
 ```bash
-# Kurzfassung — Details & Erwartungen: docs/ABLAUF.md
+# Ein Befehl (Node 22 + pnpm vorausgesetzt):
+./scripts/demo.sh
+# Stopp Web-UI: Ctrl+C  ·  Details: docs/ABLAUF.md
+```
+
+Manuell (gleicher Pfad wie das Script):
+
+```bash
 nvm use                                    # Node 22
 corepack enable && corepack prepare pnpm@9.15.0 --activate
 pnpm install
