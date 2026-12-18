@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@balazs'
 created_date: '2026-12-18T14:58:51Z'
-updated_date: '2026-12-18T15:02:54Z'
+updated_date: '2026-12-18T15:10:01Z'
 labels:
   - audit
 dependencies: []
@@ -27,6 +27,12 @@ Today nobody can answer "who released invoice 0099, when, and what did the code 
 - [x] #5 Write endpoint uses the same local-only same-origin rules as the drop zone; audit/ is gitignored
 - [x] #6 Tests; docs/ENGINE.md; pnpm check passes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Review round (GPT, 8 findings, all fixed): no age-based lock stealing (pid-based, owner-only release); server-side rules under the lock (no red proposal, no no-op, from = last logged status); anchor (last hash) for tail-truncation, limits documented; newline repair; O_NOFOLLOW. Live test: 2 runs + 20 parallel decisions/exports → chain intact (14 entries).
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
