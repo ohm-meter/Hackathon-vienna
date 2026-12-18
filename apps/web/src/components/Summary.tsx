@@ -9,6 +9,7 @@ import {
   VERDICT_LABEL,
 } from "../lib/human-status";
 import type { OrangeSettings } from "../lib/orange-settings";
+import { formatEuro, stoppedTotal } from "../lib/stopped";
 
 export function Summary({
   reports,
@@ -19,9 +20,22 @@ export function Summary({
 }) {
   const counts = summarize(reports);
   const ampel = countAmpel(reports, settings);
+  const stopped = stoppedTotal(reports, settings);
   return (
     <section className="summary" aria-label="Übersicht" data-testid="summary">
       <h2>Übersicht</h2>
+      <div
+        className={`stopped ${stopped.count > 0 ? "active" : ""}`}
+        data-testid="stopped-total"
+        title="Rot gehaltene oder von Menschen angehaltene Rechnungen; Betrag laut Zahldaten (XML)."
+      >
+        <span className="stopped-label">Gestoppt</span>
+        <strong className="stopped-sum">{formatEuro(stopped.cents)}</strong>
+        <span className="stopped-detail">
+          {stopped.count} {stopped.count === 1 ? "Rechnung" : "Rechnungen"} nicht ausgezahlt
+          {stopped.unknownAmount > 0 ? ` · ${stopped.unknownAmount} ohne lesbaren Betrag` : ""}
+        </span>
+      </div>
       <ul className="summary-counts">
         <li className="ampel hold" data-testid="count-hold" title={VERDICT_HINT.hold}>
           <strong>{ampel.red}</strong> {VERDICT_LABEL.hold}
