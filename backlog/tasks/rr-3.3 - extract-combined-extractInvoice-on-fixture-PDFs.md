@@ -5,6 +5,7 @@ status: To Do
 assignee:
   - '@balazs'
 created_date: '2026-12-18T12:14:56Z'
+updated_date: '2026-12-18T12:20:50Z'
 labels: []
 dependencies:
   - RR-3.1
@@ -27,3 +28,13 @@ RR-4 (IBAN checks) and RR-5 (orchestrator) need one entry point that turns a PDF
 - [ ] #3 On mismatch-iban.pdf the visual IBAN differs from the xml IBAN (vitest)
 - [ ] #4 pnpm check passes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Review notes from RR-3.1/3.2 (for the combining step):
+- Amount formats differ: xml amountDue is "1190.00 EUR", visual amountDue is "1190.00" (no currency). Normalize to one format before any amount comparison.
+- xml.ts and text.ts both export a type named LayerSnapshot; `export *` of both from engine index.ts will clash — export it once (ideally from @rr/shared) and import it in both.
+- Neither xml.ts nor text.ts is exported from packages/engine/src/index.ts yet.
+- extractXmlLayer is sync, extractVisibleLayer is async → extractInvoice is async.
+<!-- SECTION:NOTES:END -->
