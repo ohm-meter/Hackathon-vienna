@@ -6,6 +6,7 @@ coverage/
 .env
 .env.local
 .demo.lock
+.demo.lock.d/
 *.log
 .DS_Store
 outbox/reports/*
