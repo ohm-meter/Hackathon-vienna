@@ -8,6 +8,7 @@ import {
   outboxFailMessage,
   parseOutboxSummary,
   parseCheckedHistory,
+  sameHistoryList,
   sameOutboxBatch,
 } from "./outbox-reports";
 import { summarize } from "./human-status";
@@ -96,6 +97,17 @@ describe("sameOutboxBatch", () => {
         generatedAt: "2026-12-18T13:01:00.000Z",
         reportIds: ["rep-a"],
       }),
+    ).toBe(false);
+  });
+});
+
+describe("sameHistoryList", () => {
+  it("keeps identity when id and createdAt match in order", () => {
+    const [a, b] = parseCheckedHistory([sampleHold, samplePropose]);
+    expect(sameHistoryList([a, b], [a, b])).toBe(true);
+    expect(sameHistoryList([a], [a, b])).toBe(false);
+    expect(
+      sameHistoryList([a], [{ ...a, createdAt: "2099-01-01T00:00:00.000Z" }]),
     ).toBe(false);
   });
 });
