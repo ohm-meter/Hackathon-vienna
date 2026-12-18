@@ -1,5 +1,5 @@
 import type { InspectionReport } from "@rr/shared";
-import { HUMAN_STATUS_LABEL, VERDICT_LABEL, type HumanAction } from "../lib/human-status";
+import { HUMAN_STATUS_LABEL, VERDICT_HINT, VERDICT_LABEL, type HumanAction } from "../lib/human-status";
 
 const CHECK_LABEL: Record<InspectionReport["checks"][number]["status"], string> = {
   pass: "OK",
@@ -19,6 +19,9 @@ export function HitlPanel({
       <h1>Prüfung</h1>
       <p className={`verdict ${report.verdict}`} data-testid="verdict" data-value={report.verdict}>
         {VERDICT_LABEL[report.verdict]}
+      </p>
+      <p className="ampel-hint" data-testid="ampel-hint">
+        {VERDICT_HINT[report.verdict]}
       </p>
       <p className="status" data-testid="human-status" data-value={report.humanStatus}>
         {HUMAN_STATUS_LABEL[report.humanStatus]}

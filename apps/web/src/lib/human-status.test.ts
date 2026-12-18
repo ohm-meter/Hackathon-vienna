@@ -1,7 +1,7 @@
 import sampleHold from "../../../../fixtures/reports/sample-hold.json";
 import { parseInspectionReport } from "@rr/shared";
 import { describe, expect, it } from "vitest";
-import { summarize, withHumanDecision } from "./human-status";
+import { HUMAN_STATUS_LABEL, summarize, VERDICT_HINT, VERDICT_LABEL, withHumanDecision } from "./human-status";
 
 describe("HITL click", () => {
   it("propose changes only humanStatus", () => {
@@ -24,5 +24,13 @@ describe("HITL click", () => {
     expect(summarize([next]).held).toBe(1);
     expect(summarize([next]).awaiting_human).toBe(0);
     expect(summarize([next]).propose_pay).toBe(0);
+  });
+
+  it("names the traffic lights and the human wait state", () => {
+    expect(HUMAN_STATUS_LABEL.awaiting_human).toBe("Wartet auf Mensch");
+    expect(VERDICT_LABEL.unverifiable).toBe("Nicht prüfbar");
+    expect(VERDICT_HINT.propose_pay).toContain("Grün");
+    expect(VERDICT_HINT.hold).toContain("Rot");
+    expect(VERDICT_HINT.unverifiable).toContain("Nicht prüfbar");
   });
 });

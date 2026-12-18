@@ -37,6 +37,13 @@ export const VERDICT_LABEL: Record<InspectionReport["verdict"], string> = {
   unverifiable: "Nicht prüfbar",
 };
 
+/** One line under the traffic-light verdict. Click handlers must not use this. */
+export const VERDICT_HINT: Record<InspectionReport["verdict"], string> = {
+  propose_pay: "Grün. IBAN und Lieferant stimmen. Nur ein Vorschlag, keine Zahlung.",
+  hold: "Rot. Die sichtbare IBAN und die IBAN im XML weichen ab.",
+  unverifiable: "Grau. Nicht prüfbar. Was wir nicht prüfen, wird nie stillschweigend freigegeben.",
+};
+
 /** The only HITL transition. It cannot change the code verdict. */
 export function nextHumanStatus(action: HumanAction): InspectionReport["humanStatus"] {
   return action === "propose" ? "proposed" : "held";

@@ -69,6 +69,24 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.summary-counts li.ampel.propose_pay {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.summary-counts li.ampel.hold {
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.summary-counts li.ampel.unverifiable {
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+
+.ampel-hint {
+  margin: 0.2rem 0 0.8rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .verdict.propose_pay {
   color: var(--accent);
   font-weight: 700;
