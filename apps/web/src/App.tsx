@@ -2,7 +2,7 @@ import { type InspectionReport } from "@rr/shared";
 import { useEffect, useMemo, useState } from "react";
 import { CheckPopup } from "./components/CheckPopup";
 import { Workbench } from "./components/Workbench";
-import { nextHumanStatus, type HumanAction } from "./lib/human-status";
+import { ampelTone, canPropose, nextHumanStatus, type HumanAction } from "./lib/human-status";
 import {
   DEFAULT_ORANGE_SETTINGS,
   loadOrangeSettings,
@@ -108,6 +108,7 @@ export function App() {
 
   function decide(action: HumanAction) {
     if (!selected) return;
+    if (action === "propose" && !canPropose(ampelTone(selected, settings))) return;
     setHumanById((prev) => ({
       ...prev,
       [selected.id]: nextHumanStatus(action),

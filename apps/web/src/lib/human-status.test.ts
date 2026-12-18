@@ -3,7 +3,7 @@ import samplePropose from "../../../../fixtures/reports/sample-propose.json";
 import sampleProposeB from "../../../../fixtures/reports/sample-propose-b.json";
 import { parseInspectionReport } from "@rr/shared";
 import { describe, expect, it } from "vitest";
-import { ampelTone, checkedHeading, countAmpel, summarize, withHumanDecision } from "./human-status";
+import { ampelTone, canPropose, checkedHeading, countAmpel, summarize, withHumanDecision } from "./human-status";
 import { DEFAULT_ORANGE_SETTINGS, type OrangeSettings } from "./orange-settings";
 
 describe("demo batch fixtures", () => {
@@ -76,5 +76,8 @@ describe("HITL click", () => {
   it("names one invoice and several invoices", () => {
     expect(checkedHeading(1)).toBe("1 Rechnung geprüft");
     expect(checkedHeading(3)).toBe("3 Rechnungen geprüft");
+    expect(canPropose("red")).toBe(false);
+    expect(canPropose("orange")).toBe(true);
+    expect(canPropose("green")).toBe(true);
   });
 });

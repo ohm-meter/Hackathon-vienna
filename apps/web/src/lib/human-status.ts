@@ -117,3 +117,8 @@ export function checkedHeading(count: number): string {
   if (count === 1) return "1 Rechnung geprüft";
   return `${count} Rechnungen geprüft`;
 }
+
+/** Red is a hard stop. Orange and green may still be proposed; nothing is sent. */
+export function canPropose(tone: AmpelTone): boolean {
+  return tone !== "red";
+}
