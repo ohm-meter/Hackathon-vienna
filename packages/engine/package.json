@@ -13,7 +13,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@rr/shared": "workspace:*"
+    "@attestwire/en16931": "1.14.0",
+    "@rr/shared": "workspace:*",
+    "unpdf": "^3.1.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

@@ -70,9 +70,15 @@ importers:
 
   packages/engine:
     dependencies:
+      '@attestwire/en16931':
+        specifier: 1.14.0
+        version: 1.14.0
       '@rr/shared':
         specifier: workspace:*
         version: link:../shared
+      unpdf:
+        specifier: ^3.1.0
+        version: 3.1.0
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -101,6 +107,11 @@ importers:
         version: 2.1.9(@types/node@26.6.12)
 
 packages:
+
+  '@attestwire/en16931@1.14.0':
+    resolution: {integrity: sha512-PwYYd4YkEPqeNkeBqUnb0n6n5OyhENZh2lS9TShB1w0lX2HH3/ZLpZhQ60dkHA+tAIBzrq6sxMvBKMI1t5GcXQ==}
+    engines: {node: '>=18'}
+    hasBin: true
 
   '@babel/code-frame@7.29.20':
     resolution: {integrity: sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA==}
@@ -1068,6 +1079,17 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
+  unpdf@3.1.0:
+    resolution: {integrity: sha512-QR8UEfSvfKoj6dJ94p9Ao91ozcyGQlUHwYs3/ev0fYXW++WMBo7KFQYQ9VAvnDzbx+WHeaf/ZsacUaUqnWfhYg==}
+    peerDependencies:
+      '@napi-rs/canvas': ^0.1.69 || ^1.0.0
+      pdfjs-dist: '*'
+    peerDependenciesMeta:
+      '@napi-rs/canvas':
+        optional: true
+      pdfjs-dist:
+        optional: true
+
   update-browserslist-db@1.4.0:
     resolution: {integrity: sha512-WPJuOnjI9FWDct4fB+ej4Mz8opLaw5CDcZ2t44tFZ0vIQVYWzBhWR3mkixuUj/A7+vY4V9+ApOZ2YYLwdgq46w==}
     hasBin: true
@@ -1187,6 +1209,8 @@ packages:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
 snapshots:
+
+  '@attestwire/en16931@1.14.0': {}
 
   '@babel/code-frame@7.29.20':
     dependencies:
@@ -1965,6 +1989,8 @@ snapshots:
   typescript@5.9.3: {}
 
   undici-types@8.9.0: {}
+
+  unpdf@3.1.0: {}
 
   update-browserslist-db@1.4.0(browserslist@4.29.6):
     dependencies:

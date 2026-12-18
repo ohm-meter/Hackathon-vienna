@@ -2,10 +2,14 @@
 id: RR-5
 title: meta-orchestrator inbox→outbox
 status: To Do
-assignee: []
+assignee:
+  - '@balazs'
 created_date: '2026-12-18T12:04:59Z'
+updated_date: '2026-12-18T12:14:57Z'
 labels: []
-dependencies: []
+dependencies:
+  - RR-3
+  - RR-4
 ordinal: 5000
 ---
 
