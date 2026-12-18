@@ -63,6 +63,8 @@ export async function processInbox(opts: ProcessOptions): Promise<ProcessResult>
   // previous reports stay, instead of an empty "successful" summary.
   const entries = await readdir(inboxDir, { withFileTypes: true });
   await prepareOutDir(opts.root, outDir);
+  const historyDir = join(opts.root, "outbox/history");
+  await prepareOutDir(opts.root, historyDir);
   await clearOldReports(outDir);
 
   const { vendors, vendorsError } = await loadVendors(opts.root);
@@ -94,6 +96,8 @@ export async function processInbox(opts: ProcessOptions): Promise<ProcessResult>
     reports.push(report);
     // Write errors stay fatal: a report that is not on disk is not published.
     await writeJsonAtomic(join(outDir, `${id}.json`), report);
+    // Kept after the live batch is replaced, so a later visit can still open it.
+    await writeJsonReplace(join(historyDir, `${id}.json`), report);
   }
 
   const summary: Summary = {
@@ -276,6 +280,15 @@ async function clearOldReports(outDir: string): Promise<void> {
 async function writeJsonAtomic(path: string, data: unknown): Promise<void> {
   const tmp = `${path}.${process.pid}.tmp`;
   await writeFile(tmp, JSON.stringify(data, null, 2), { flag: "wx" });
+  await rename(tmp, path);
+}
+
+/** Like writeJsonAtomic, and replaces a file kept from an earlier run. */
+async function writeJsonReplace(path: string, data: unknown): Promise<void> {
+  const tmp = `${path}.${process.pid}.tmp`;
+  await rm(tmp, { force: true });
+  await writeFile(tmp, JSON.stringify(data, null, 2), { flag: "wx" });
+  await rm(path, { force: true });
   await rename(tmp, path);
 }
 

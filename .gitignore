@@ -9,7 +9,10 @@ coverage/
 .DS_Store
 outbox/reports/*
 !outbox/reports/.gitkeep
+outbox/history/*
+!outbox/history/.gitkeep
 inbox/*
 !inbox/.gitkeep
+!inbox/README.md
 .vite/
 *.tsbuildinfo
