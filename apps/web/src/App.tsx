@@ -3,6 +3,7 @@ import samplePropose from "../../../fixtures/reports/sample-propose.json";
 import sampleProposeB from "../../../fixtures/reports/sample-propose-b.json";
 import { parseInspectionReport, type InspectionReport } from "@rr/shared";
 import { useEffect, useMemo, useState } from "react";
+import { CheckPopup } from "./components/CheckPopup";
 import { Workbench } from "./components/Workbench";
 import { nextHumanStatus, type HumanAction } from "./lib/human-status";
 import {
@@ -31,6 +32,7 @@ export function App() {
   const [selectedId, setSelectedId] = useState(holdId);
   const [settings, setSettings] = useState<OrangeSettings>(DEFAULT_ORANGE_SETTINGS);
   const [settingsReady, setSettingsReady] = useState(false);
+  const [popupOpen, setPopupOpen] = useState(true);
 
   useEffect(() => {
     setSettings(loadOrangeSettings(localStorage.getItem(ORANGE_SETTINGS_KEY)));
@@ -63,14 +65,19 @@ export function App() {
   }
 
   return (
-    <Workbench
-      reports={reports}
-      selected={selected}
-      selectedBase={selectedBase}
-      settings={settings}
-      onSelect={setSelectedId}
-      onDecide={decide}
-      onSettings={setSettings}
-    />
+    <>
+      <Workbench
+        reports={reports}
+        selected={selected}
+        selectedBase={selectedBase}
+        settings={settings}
+        onSelect={setSelectedId}
+        onDecide={decide}
+        onSettings={setSettings}
+      />
+      {popupOpen && settingsReady && selected ? (
+        <CheckPopup report={selected} settings={settings} onClose={() => setPopupOpen(false)} />
+      ) : null}
+    </>
   );
 }

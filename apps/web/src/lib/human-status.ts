@@ -55,6 +55,13 @@ export const ORANGE_HINT =
 
 export type AmpelTone = "green" | "orange" | "red" | "gray";
 
+export function lampLabel(tone: AmpelTone): string {
+  if (tone === "green") return "Grün";
+  if (tone === "orange") return "Orange";
+  if (tone === "red") return "Rot";
+  return "Nicht prüfbar";
+}
+
 const LOCKED_RED_IDS = new Set<string>(LOCKED_RED_CHECKS.map((check) => check.id));
 
 function stanceFor(

@@ -3,7 +3,7 @@ import samplePropose from "../../../../fixtures/reports/sample-propose.json";
 import sampleProposeB from "../../../../fixtures/reports/sample-propose-b.json";
 import { parseInspectionReport } from "@rr/shared";
 import { describe, expect, it } from "vitest";
-import { ampelTone, countAmpel, summarize, withHumanDecision } from "./human-status";
+import { ampelTone, countAmpel, lampLabel, summarize, withHumanDecision } from "./human-status";
 import { DEFAULT_ORANGE_SETTINGS, type OrangeSettings } from "./orange-settings";
 
 describe("demo batch fixtures", () => {
@@ -71,5 +71,9 @@ describe("HITL click", () => {
     expect(ampelTone(clean, strict)).toBe("green");
     const unknown = { ...report, verdict: "unverifiable" as const, checks: vatOnly.checks };
     expect(ampelTone(unknown, DEFAULT_ORANGE_SETTINGS)).toBe("gray");
+    expect(lampLabel("green")).toBe("Grün");
+    expect(lampLabel("orange")).toBe("Orange");
+    expect(lampLabel("red")).toBe("Rot");
+    expect(lampLabel("gray")).toBe("Nicht prüfbar");
   });
 });
