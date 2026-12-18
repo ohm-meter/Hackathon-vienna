@@ -10,6 +10,7 @@ import {
   type OrangeSettings,
 } from "./lib/orange-settings";
 import {
+  fetchCheckedHistory,
   fetchLiveOutbox,
   outboxFailMessage,
   sameOutboxBatch,
@@ -30,29 +31,47 @@ export function App() {
   const [selectedId, setSelectedId] = useState("");
   const [settings, setSettings] = useState<OrangeSettings>(DEFAULT_ORANGE_SETTINGS);
   const [settingsReady, setSettingsReady] = useState(false);
-  const [popupOpen, setPopupOpen] = useState(true);
+  const [popupOpen, setPopupOpen] = useState(false);
+  const [historyBases, setHistoryBases] = useState<InspectionReport[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     let ticket = 0;
     let seen: { generatedAt: string; reportIds: string[] } | null = null;
+    let primed = false;
 
     const pull = () => {
       const mine = ++ticket;
+      void fetchCheckedHistory().then((checked) => {
+        if (cancelled || mine !== ticket) return;
+        setHistoryBases(checked);
+        setHumanById((prev) => {
+          const next = { ...prev };
+          for (const report of checked) {
+            if (!next[report.id]) next[report.id] = report.humanStatus;
+          }
+          return next;
+        });
+      });
       void fetchLiveOutbox().then((result) => {
         if (cancelled || mine !== ticket) return;
         if (!result.ok) {
           // A run in progress deletes the previous summary first. Keep the
           // desk until the new summary.json is complete.
           setLoad((prev) => (prev.status === "ready" ? prev : { status: "empty", fail: result }));
+          primed = true;
           return;
         }
         const next = {
           generatedAt: result.summary.generatedAt,
           reportIds: result.reports.map((report) => report.id),
         };
-        if (sameOutboxBatch(seen, next)) return;
-        const followUp = seen !== null;
+        if (sameOutboxBatch(seen, next)) {
+          primed = true;
+          return;
+        }
+        const announce = primed;
+        primed = true;
         seen = next;
         const holdId =
           result.reports.find((r) => r.verdict === "hold")?.id ??
@@ -67,7 +86,7 @@ export function App() {
           bases: result.reports,
           summary: result.summary,
         });
-        if (followUp) setPopupOpen(true);
+        if (announce) setPopupOpen(true);
       });
     };
 
@@ -89,7 +108,7 @@ export function App() {
   }, [settings, settingsReady]);
 
   const bases = load.status === "ready" ? load.bases : [];
-  const reports = useMemo(
+  const liveReports = useMemo(
     () =>
       bases.map((base) => ({
         ...base,
@@ -97,13 +116,23 @@ export function App() {
       })),
     [bases, humanById],
   );
+  const history = useMemo(
+    () =>
+      historyBases.map((base) => ({
+        ...base,
+        humanStatus: humanById[base.id] ?? base.humanStatus,
+      })),
+    [historyBases, humanById],
+  );
+  const reports = history.length > 0 ? history : liveReports;
   const selected =
     reports.find((r) => r.id === selectedId) ??
     reports.find((r) => r.verdict === "hold") ??
     reports[0];
   const selectedBase =
+    historyBases.find((r) => r.id === selected?.id) ??
     bases.find((r) => r.id === selected?.id) ??
-    bases.find((r) => r.verdict === "hold") ??
+    historyBases[0] ??
     bases[0];
 
   function decide(action: HumanAction) {
@@ -116,12 +145,14 @@ export function App() {
   }
 
   const meta =
-    load.status === "ready"
-      ? `Live-Outbox · ${load.summary.processed} Dateien · ${new Date(load.summary.generatedAt).toLocaleString("de-AT")}`
-      : undefined;
+    history.length > 0
+      ? `Geprüft · ${history.length} ${history.length === 1 ? "Rechnung" : "Rechnungen"}`
+      : load.status === "ready"
+        ? `Live-Outbox · ${load.summary.processed} Dateien · ${new Date(load.summary.generatedAt).toLocaleString("de-AT")}`
+        : undefined;
 
   const notice =
-    load.status === "loading" ? (
+    history.length > 0 ? null : load.status === "loading" ? (
       <section className="outbox-state" data-testid="outbox-loading" aria-busy="true">
         <h2>Live-Outbox</h2>
         <p>Lade Berichte aus outbox/reports …</p>
@@ -146,9 +177,9 @@ export function App() {
 
   return (
     <>
-      {popupOpen && settingsReady && load.status === "ready" && reports.length > 0 ? (
+      {popupOpen && settingsReady && liveReports.length > 0 ? (
         <CheckPopup
-          reports={reports}
+          reports={liveReports}
           settings={settings}
           onClose={() => setPopupOpen(false)}
         />
@@ -161,7 +192,7 @@ export function App() {
       onSelect={setSelectedId}
       onDecide={decide}
       onSettings={setSettings}
-      queueLabel="Berichte (outbox/reports)"
+      queueLabel="Geprüft"
       meta={meta}
       notice={notice}
     />

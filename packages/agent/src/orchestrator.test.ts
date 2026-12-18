@@ -120,6 +120,22 @@ describe("processInbox", () => {
     expect((await readdir(out)).sort()).toEqual([".gitkeep", "summary.json"]);
   });
 
+  it("keeps a checked invoice after the live batch is replaced", async () => {
+    await put("clean-en16931.pdf", await invoice(KNOWN, [KNOWN]));
+    await processInbox({ root, now: fixedNow });
+    await rm(join(root, "inbox/clean-en16931.pdf"));
+
+    await processInbox({ root, now: fixedNow });
+
+    const history = JSON.parse(
+      await readFile(join(root, "outbox/history/rep-clean-en16931.json"), "utf8"),
+    );
+    expect(history.id).toBe("rep-clean-en16931");
+    expect(history.verdict).toBe("propose_pay");
+    const live = await readdir(join(root, "outbox/reports"));
+    expect(live.filter((name) => name.startsWith("rep-"))).toEqual([]);
+  });
+
   it("gives unique, file-name-safe ids", async () => {
     await put("Rechnung 01.pdf", await invoice(KNOWN, [KNOWN]));
     await put("rechnung-01.PDF", await invoice(KNOWN, [KNOWN]));

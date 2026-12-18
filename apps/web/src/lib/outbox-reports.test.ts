@@ -7,6 +7,7 @@ import {
   fetchLiveOutbox,
   outboxFailMessage,
   parseOutboxSummary,
+  parseCheckedHistory,
   sameOutboxBatch,
 } from "./outbox-reports";
 import { summarize } from "./human-status";
@@ -96,6 +97,16 @@ describe("sameOutboxBatch", () => {
         reportIds: ["rep-a"],
       }),
     ).toBe(false);
+  });
+});
+
+describe("parseCheckedHistory", () => {
+  it("keeps valid reports and skips one broken file", () => {
+    const reports = parseCheckedHistory([sampleHold, { id: "broken" }, samplePropose]);
+    expect(reports.map((report) => report.id)).toEqual([
+      "rep-sample-hold-001",
+      "rep-sample-propose-001",
+    ]);
   });
 });
 

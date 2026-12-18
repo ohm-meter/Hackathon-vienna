@@ -160,6 +160,22 @@ export function sameOutboxBatch(
   return previous.reportIds.every((id, index) => id === next.reportIds[index]);
 }
 
+/** Standing list. One unreadable file does not hide the others. Newest first. */
+export function parseCheckedHistory(raws: unknown[]): InspectionReport[] {
+  const reports: InspectionReport[] = [];
+  for (const raw of raws) {
+    try {
+      reports.push(parseInspectionReport(raw));
+    } catch {
+      // skip
+    }
+  }
+  reports.sort(
+    (a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id),
+  );
+  return reports;
+}
+
 /** Browser fetch against the Vite outbox middleware. */
 export async function fetchLiveOutbox(
   fetchImpl?: typeof fetch,
@@ -210,5 +226,21 @@ export async function fetchLiveOutbox(
       reason: "fetch_failed",
       detail: err instanceof Error ? err.message : String(err),
     };
+  }
+}
+
+/** Reports kept after the live batch is replaced. Empty when the list is unreachable. */
+export async function fetchCheckedHistory(
+  fetchImpl?: typeof fetch,
+): Promise<InspectionReport[]> {
+  const doFetch = fetchImpl ?? ((...args: Parameters<typeof fetch>) =>
+    globalThis.fetch(...args));
+  try {
+    const res = await doFetch("/api/outbox/history");
+    if (!res.ok) return [];
+    const body = (await res.json()) as { reports?: unknown };
+    return parseCheckedHistory(Array.isArray(body.reports) ? body.reports : []);
+  } catch {
+    return [];
   }
 }
