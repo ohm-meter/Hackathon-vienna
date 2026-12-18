@@ -92,7 +92,8 @@ export function HitlPanel({
       {report.draftSupplierMessage ? (
         <>
           <pre className="draft">{report.draftSupplierMessage}</pre>
-          <CopyDraft text={report.draftSupplierMessage} />
+          {/* key: a new draft resets "Kopiert", so it never shows for the wrong invoice */}
+          <CopyDraft key={report.draftSupplierMessage} text={report.draftSupplierMessage} />
         </>
       ) : null}
     </aside>
@@ -108,6 +109,10 @@ function CopyDraft({ text }: { text: string }) {
       className="btn-secondary copy-draft"
       data-testid="copy-draft"
       onClick={() => {
+        if (!navigator.clipboard?.writeText) {
+          setState("failed");
+          return;
+        }
         navigator.clipboard
           .writeText(text)
           .then(() => setState("copied"), () => setState("failed"));
