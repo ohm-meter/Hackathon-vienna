@@ -30,6 +30,17 @@ import { shortcutFor, stepSelection } from "./lib/shortcuts";
 import { cleanReviewer, logDecision, logExport, REVIEWER_KEY } from "./lib/audit-client";
 import type { InspectionReport } from "@rr/shared";
 
+function auditFailureText(reason: string): string {
+  switch (reason) {
+    case "red_cannot_be_proposed":
+      return "Rot kann nicht vorgeschlagen werden – nicht gespeichert";
+    case "stale_report":
+      return "Bericht wurde inzwischen geändert – Seite neu laden, nicht gespeichert";
+    default:
+      return `Entscheidung nicht gespeichert: Audit-Log nicht erreichbar (${reason})`;
+  }
+}
+
 export function App() {
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   // RR-15: decisions persist in localStorage, keyed by file + content.
@@ -51,62 +62,68 @@ export function App() {
   const [reviewer, setReviewer] = useState(() =>
     cleanReviewer(localStorage.getItem(REVIEWER_KEY) ?? ""),
   );
-  const [auditFailed, setAuditFailed] = useState(false);
+  // Last audit problem, kept until the next successful audit write.
+  const [auditError, setAuditError] = useState<string | null>(null);
+  const [decisionPending, setDecisionPending] = useState(false);
+  const pendingRef = useRef(false);
   const [view, setView] = useState<"desk" | "audit">("desk");
   useEffect(() => {
     localStorage.setItem(REVIEWER_KEY, reviewer);
   }, [reviewer]);
 
+  // Polling: one request per endpoint at a time, the next one a second after
+  // the last finished, each with a timeout that counts as a failed poll —
+  // so a slow server can never freeze the desk on an old batch (RR-14).
   useEffect(() => {
     let cancelled = false;
-    let ticket = 0;
     let seen: { generatedAt: string; reportIds: string[] } | null = null;
     let primed = false;
+    const timers: number[] = [];
+    const withTimeout: typeof fetch = (input, init) =>
+      globalThis.fetch(input, { ...init, signal: AbortSignal.timeout(4000) });
 
-    const pull = () => {
-      const mine = ++ticket;
-      void fetchCheckedHistory().then((checked) => {
-        if (cancelled || mine !== ticket) return;
-        setHistoryBases(checked);
-      });
-      void fetchLiveOutbox().then((result) => {
-        if (cancelled || mine !== ticket) return;
-        // RR-14: a run in progress keeps the last complete batch for a short
-        // while; a stuck or broken run never keeps an old green desk.
-        setLoad((prev) => nextLoadState(prev, result));
-        if (!result.ok) {
-          primed = true;
-          return;
-        }
+    const pollHistory = async () => {
+      const checked = await fetchCheckedHistory(withTimeout);
+      if (cancelled) return;
+      setHistoryBases(checked);
+      timers.push(window.setTimeout(() => void pollHistory(), 1000));
+    };
+
+    const pollLive = async () => {
+      const result = await fetchLiveOutbox(withTimeout);
+      if (cancelled) return;
+      // A run in progress keeps the last complete batch for a short while;
+      // a stuck or broken run never keeps an old green desk.
+      setLoad((prev) => nextLoadState(prev, result));
+      if (result.ok) {
         const next = {
           generatedAt: result.summary.generatedAt,
           reportIds: result.reports.map((report) => report.id),
         };
-        if (sameOutboxBatch(seen, next)) {
-          primed = true;
-          return;
+        if (!sameOutboxBatch(seen, next)) {
+          const announce = primed;
+          seen = next;
+          // A new batch: jump to its hold (or first) invoice.
+          const target =
+            result.reports.find((r) => r.verdict === "hold") ?? result.reports[0];
+          if (target) {
+            const key = identityKey(target);
+            const prev = selectedKeyRef.current;
+            if (prev !== "" && prev !== key) setAutoSelected(true);
+            setSelectedKey(key);
+          }
+          if (announce) setPopupOpen(true);
         }
-        const announce = primed;
-        primed = true;
-        seen = next;
-        // A new batch: jump to its hold (or first) invoice.
-        const target =
-          result.reports.find((r) => r.verdict === "hold") ?? result.reports[0];
-        if (target) {
-          const key = identityKey(target);
-          const prev = selectedKeyRef.current;
-          if (prev !== "" && prev !== key) setAutoSelected(true);
-          setSelectedKey(key);
-        }
-        if (announce) setPopupOpen(true);
-      });
+      }
+      primed = true;
+      timers.push(window.setTimeout(() => void pollLive(), 1000));
     };
 
-    pull();
-    const timer = window.setInterval(pull, 1000);
+    void pollHistory();
+    void pollLive();
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      timers.forEach((t) => window.clearTimeout(t));
     };
   }, []);
 
@@ -152,18 +169,32 @@ export function App() {
     setAutoSelected(false);
   };
 
+  // The current batch is broken (not just refreshing): the list may show
+  // earlier checks from history, but nobody decides against them now.
+  const currentRunBroken = load.status === "empty" && historyBases.length > 0;
+
   function decide(action: HumanAction) {
     if (!selected || !selectedBase) return;
+    if (currentRunBroken || pendingRef.current) return;
     if (action === "propose" && !canPropose(ampelTone(selected, settings))) return;
     const base = selectedBase;
-    const from = selected.humanStatus;
+    const from = selected.humanStatus; // the server logs its own `from`
     const to = nextHumanStatus(action);
-    setDecisions((prev) => recordDecision(prev, base, to, new Date()));
-    // RR-20: every change goes into the audit log; the server takes file and
-    // verdict from the report on disk. A failed write is shown, not hidden.
-    if (from !== to) {
-      void logDecision(base, from, to, reviewer).then((ok) => setAuditFailed(!ok));
-    }
+    // RR-20: the audit entry comes first; the decision only counts once it
+    // is in the log (server checks red rule and order under its lock).
+    pendingRef.current = true;
+    setDecisionPending(true);
+    void logDecision(base, from, to, reviewer).then((result) => {
+      pendingRef.current = false;
+      setDecisionPending(false);
+      if (result.ok || result.reason === "no_change") {
+        // no_change: the log already has this status — show it, nothing new logged.
+        setDecisions((prev) => recordDecision(prev, base, to, new Date()));
+        setAuditError(null);
+      } else {
+        setAuditError(auditFailureText(result.reason));
+      }
+    });
   }
 
   // RR-18: j/k/p/h on the review desk.
@@ -206,13 +237,20 @@ export function App() {
     a.download = `entscheidungen-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    void logExport(shownBases.length, reviewer).then((ok) => setAuditFailed(!ok));
+    void logExport(shownBases.length, reviewer).then((result) => {
+      if (result.ok) setAuditError(null);
+      else setAuditError(`Export nicht im Audit-Log (${result.reason})`);
+    });
   }
 
   const status =
     (load.status === "ready" && load.refreshing ? " · neuer Lauf läuft …" : "") +
     (autoSelected ? " · Auswahl neu – Rechnung anklicken, dann p/h" : "") +
-    (auditFailed ? " · ⚠ Audit-Eintrag fehlgeschlagen" : "");
+    (decisionPending ? " · speichere Entscheidung …" : "") +
+    (currentRunBroken && load.status === "empty"
+      ? ` · ⚠ Aktueller Lauf fehlerhaft (${outboxFailMessage(load.fail)}) – Liste zeigt frühere Prüfungen, Entscheidungen gesperrt`
+      : "") +
+    (auditError ? ` · ⚠ ${auditError}` : "");
   const meta =
     history.length > 0
       ? `Geprüft · ${history.length} ${history.length === 1 ? "Rechnung" : "Rechnungen"}${status}`
