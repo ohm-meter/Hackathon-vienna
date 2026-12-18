@@ -564,6 +564,13 @@ button {
   border: 1px solid transparent;
 }
 
+.btn-primary:disabled {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  cursor: not-allowed;
+}
+
 .btn-secondary {
   background: transparent;
   color: var(--fg);

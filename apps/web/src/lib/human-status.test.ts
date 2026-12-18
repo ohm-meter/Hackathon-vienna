@@ -3,7 +3,7 @@ import samplePropose from "../../../../fixtures/reports/sample-propose.json";
 import sampleProposeB from "../../../../fixtures/reports/sample-propose-b.json";
 import { parseInspectionReport } from "@rr/shared";
 import { describe, expect, it } from "vitest";
-import { ampelTone, countAmpel, lampLabel, summarize, withHumanDecision } from "./human-status";
+import { ampelTone, canPropose, countAmpel, lampLabel, summarize, withHumanDecision } from "./human-status";
 import { DEFAULT_ORANGE_SETTINGS, type OrangeSettings } from "./orange-settings";
 
 describe("demo batch fixtures", () => {
@@ -75,5 +75,8 @@ describe("HITL click", () => {
     expect(lampLabel("orange")).toBe("Orange");
     expect(lampLabel("red")).toBe("Rot");
     expect(lampLabel("gray")).toBe("Nicht prüfbar");
+    expect(canPropose("red")).toBe(false);
+    expect(canPropose("orange")).toBe(true);
+    expect(canPropose("green")).toBe(true);
   });
 });

@@ -62,6 +62,11 @@ export function lampLabel(tone: AmpelTone): string {
   return "Nicht prüfbar";
 }
 
+/** Red is a hard stop. Orange and green may still be proposed; nothing is sent. */
+export function canPropose(tone: AmpelTone): boolean {
+  return tone !== "red";
+}
+
 const LOCKED_RED_IDS = new Set<string>(LOCKED_RED_CHECKS.map((check) => check.id));
 
 function stanceFor(
