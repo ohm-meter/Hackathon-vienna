@@ -50,7 +50,12 @@ export const ORANGE_HINT =
 
 export type AmpelTone = "green" | "orange" | "red" | "gray";
 
-/** IBAN problems stay red. Any other failed check is a second look, not a payment block. */
+/**
+ * Sketch only. The group has not confirmed which checks are critical.
+ * A customizable orange range is described in docs/PROPOSAL-orange-settings.md
+ * and is not a setting, not an engine verdict, and not verified.
+ * Until that decision, IBAN failures stay red and any other failure is orange.
+ */
 const CRITICAL_CHECK_IDS = new Set([
   "iban-text-vs-xml",
   "iban-mod97",
