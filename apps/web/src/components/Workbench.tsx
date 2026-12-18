@@ -19,6 +19,8 @@ export function Workbench({
   queueLabel = "Auf dem Tisch",
   meta,
   notice,
+  nav,
+  reviewer,
 }: {
   reports: InspectionReport[];
   selected: InspectionReport | undefined;
@@ -31,6 +33,10 @@ export function Workbench({
   queueLabel?: string;
   meta?: string;
   notice?: ReactNode;
+  /** Header controls (view switch, reviewer name). */
+  nav?: ReactNode;
+  /** Reviewer name shown with the decision buttons (audit log). */
+  reviewer?: string;
 }) {
   return (
     <div className="app">
@@ -39,6 +45,7 @@ export function Workbench({
           <p className="brand-name">Rechnung-Röntgen</p>
           <p className="tagline">Fassungen vergleichen. Mensch entscheidet.</p>
         </div>
+        {nav ? <div className="topbar-nav">{nav}</div> : null}
         {meta ? (
           <p className="outbox-meta" data-testid="outbox-meta">
             {meta}
@@ -100,7 +107,12 @@ export function Workbench({
         {selected && selectedBase ? (
           <main className="stage">
             <Lupe report={selectedBase} />
-            <HitlPanel report={selected} settings={settings} onDecide={onDecide} />
+            <HitlPanel
+              report={selected}
+              settings={settings}
+              onDecide={onDecide}
+              reviewer={reviewer}
+            />
           </main>
         ) : (
           <p className="hint empty-stage">Kein Bericht auf dem Tisch.</p>

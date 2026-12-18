@@ -10,12 +10,14 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 const watcher = watchInbox({
   root,
-  onRun: ({ summary: s }) =>
+  onRun: ({ summary: s, auditError }) => {
     console.log(
       `[${new Date().toLocaleTimeString("de-AT")}] run done: ${s.processed} PDF(s) → ` +
         `${s.propose_pay} propose_pay, ${s.hold} hold, ${s.unverifiable} unverifiable` +
         (s.vendorsError ? ` (${s.vendorsError})` : ""),
-    ),
+    );
+    if (auditError) console.error(`WARNING: ${auditError}`);
+  },
   onError: (err) => console.error("run failed:", err instanceof Error ? err.message : err),
 });
 console.log("Watching inbox/ — drop PDFs there. Ctrl-C to stop.");

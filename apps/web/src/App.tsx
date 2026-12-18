@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AuditView } from "./components/AuditView";
 import { CheckPopup } from "./components/CheckPopup";
 import { DropToInbox } from "./components/DropToInbox";
 import { Workbench } from "./components/Workbench";
@@ -27,7 +28,19 @@ import {
   sameOutboxBatch,
 } from "./lib/outbox-reports";
 import { shortcutFor, stepSelection } from "./lib/shortcuts";
+import { cleanReviewer, logDecision, logExport, REVIEWER_KEY } from "./lib/audit-client";
 import type { InspectionReport } from "@rr/shared";
+
+function auditFailureText(reason: string): string {
+  switch (reason) {
+    case "red_cannot_be_proposed":
+      return "Rot kann nicht vorgeschlagen werden – nicht gespeichert";
+    case "stale_report":
+      return "Bericht wurde inzwischen geändert – Seite neu laden, nicht gespeichert";
+    default:
+      return `Entscheidung nicht gespeichert: Audit-Log nicht erreichbar (${reason})`;
+  }
+}
 
 export function App() {
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
@@ -46,59 +59,74 @@ export function App() {
   const [settingsReady, setSettingsReady] = useState(false);
   const [popupOpen, setPopupOpen] = useState(false);
   const [historyBases, setHistoryBases] = useState<InspectionReport[]>([]);
+  // RR-20: reviewer name (self-declared, no login) and audit write status.
+  const [reviewer, setReviewer] = useState(() =>
+    cleanReviewer(localStorage.getItem(REVIEWER_KEY) ?? ""),
+  );
+  // Last audit problem, kept until the next successful audit write.
+  const [auditError, setAuditError] = useState<string | null>(null);
+  const [decisionPending, setDecisionPending] = useState(false);
+  const pendingRef = useRef(false);
+  const [view, setView] = useState<"desk" | "audit">("desk");
+  useEffect(() => {
+    localStorage.setItem(REVIEWER_KEY, reviewer);
+  }, [reviewer]);
 
+  // Polling: one request per endpoint at a time, the next one a second after
+  // the last finished, each with a timeout that counts as a failed poll —
+  // so a slow server can never freeze the desk on an old batch (RR-14).
   useEffect(() => {
     let cancelled = false;
-    let ticket = 0;
     let seen: { generatedAt: string; reportIds: string[] } | null = null;
     let primed = false;
+    const timers: number[] = [];
+    const withTimeout: typeof fetch = (input, init) =>
+      globalThis.fetch(input, { ...init, signal: AbortSignal.timeout(4000) });
 
-    const pull = () => {
-      const mine = ++ticket;
-      void fetchCheckedHistory().then((checked) => {
-        if (cancelled || mine !== ticket) return;
-        // Keep prior report object identity when the list is unchanged —
-        // otherwise Lupe's [report] effect remounts the PDF every poll tick (#21).
-        setHistoryBases((prev) => (sameHistoryList(prev, checked) ? prev : checked));
-      });
-      void fetchLiveOutbox().then((result) => {
-        if (cancelled || mine !== ticket) return;
-        // RR-14: a run in progress keeps the last complete batch for a short
-        // while; a stuck or broken run never keeps an old green desk.
-        setLoad((prev) => nextLoadState(prev, result));
-        if (!result.ok) {
-          primed = true;
-          return;
-        }
+    const pollHistory = async () => {
+      const checked = await fetchCheckedHistory(withTimeout);
+      if (cancelled) return;
+      // Keep prior report object identity when the list is unchanged —
+      // otherwise Lupe's [report] effect remounts the PDF every poll tick (#21).
+      setHistoryBases((prev) => (sameHistoryList(prev, checked) ? prev : checked));
+      timers.push(window.setTimeout(() => void pollHistory(), 1000));
+    };
+
+    const pollLive = async () => {
+      const result = await fetchLiveOutbox(withTimeout);
+      if (cancelled) return;
+      // A run in progress keeps the last complete batch for a short while;
+      // a stuck or broken run never keeps an old green desk.
+      setLoad((prev) => nextLoadState(prev, result));
+      if (result.ok) {
         const next = {
           generatedAt: result.summary.generatedAt,
           reportIds: result.reports.map((report) => report.id),
         };
-        if (sameOutboxBatch(seen, next)) {
-          primed = true;
-          return;
+        if (!sameOutboxBatch(seen, next)) {
+          const announce = primed;
+          seen = next;
+          // A new batch: jump to its hold (or first) invoice.
+          const target =
+            result.reports.find((r) => r.verdict === "hold") ?? result.reports[0];
+          if (target) {
+            const key = identityKey(target);
+            const prev = selectedKeyRef.current;
+            if (prev !== "" && prev !== key) setAutoSelected(true);
+            setSelectedKey(key);
+          }
+          if (announce) setPopupOpen(true);
         }
-        const announce = primed;
-        primed = true;
-        seen = next;
-        // A new batch: jump to its hold (or first) invoice.
-        const target =
-          result.reports.find((r) => r.verdict === "hold") ?? result.reports[0];
-        if (target) {
-          const key = identityKey(target);
-          const prev = selectedKeyRef.current;
-          if (prev !== "" && prev !== key) setAutoSelected(true);
-          setSelectedKey(key);
-        }
-        if (announce) setPopupOpen(true);
-      });
+      }
+      primed = true;
+      timers.push(window.setTimeout(() => void pollLive(), 1000));
     };
 
-    pull();
-    const timer = window.setInterval(pull, 1000);
+    void pollHistory();
+    void pollLive();
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      timers.forEach((t) => window.clearTimeout(t));
     };
   }, []);
 
@@ -144,11 +172,32 @@ export function App() {
     setAutoSelected(false);
   };
 
+  // The current batch is broken (not just refreshing): the list may show
+  // earlier checks from history, but nobody decides against them now.
+  const currentRunBroken = load.status === "empty" && historyBases.length > 0;
+
   function decide(action: HumanAction) {
     if (!selected || !selectedBase) return;
+    if (currentRunBroken || pendingRef.current) return;
     if (action === "propose" && !canPropose(ampelTone(selected, settings))) return;
     const base = selectedBase;
-    setDecisions((prev) => recordDecision(prev, base, nextHumanStatus(action), new Date()));
+    const from = selected.humanStatus; // the server logs its own `from`
+    const to = nextHumanStatus(action);
+    // RR-20: the audit entry comes first; the decision only counts once it
+    // is in the log (server checks red rule and order under its lock).
+    pendingRef.current = true;
+    setDecisionPending(true);
+    void logDecision(base, from, to, reviewer).then((result) => {
+      pendingRef.current = false;
+      setDecisionPending(false);
+      if (result.ok || result.reason === "no_change") {
+        // no_change: the log already has this status — show it, nothing new logged.
+        setDecisions((prev) => recordDecision(prev, base, to, new Date()));
+        setAuditError(null);
+      } else {
+        setAuditError(auditFailureText(result.reason));
+      }
+    });
   }
 
   // RR-18: j/k/p/h on the review desk.
@@ -156,6 +205,8 @@ export function App() {
   decideRef.current = decide;
   const autoSelectedRef = useRef(autoSelected);
   autoSelectedRef.current = autoSelected;
+  const viewRef = useRef(view);
+  viewRef.current = view;
   useEffect(() => {
     const ids = shownKeys;
     const onKey = (e: KeyboardEvent) => {
@@ -167,7 +218,8 @@ export function App() {
         repeat: e.repeat,
         target: e.target as HTMLElement | null,
       });
-      if (!action || ids.length === 0) return;
+      // Keys act only on the visible desk, never from the audit view.
+      if (!action || ids.length === 0 || viewRef.current !== "desk") return;
       e.preventDefault();
       if (action === "next" || action === "prev") {
         setSelectedKey((cur) => stepSelection(ids, cur, action === "next" ? 1 : -1));
@@ -188,11 +240,20 @@ export function App() {
     a.download = `entscheidungen-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    void logExport(shownBases.length, reviewer).then((result) => {
+      if (result.ok) setAuditError(null);
+      else setAuditError(`Export nicht im Audit-Log (${result.reason})`);
+    });
   }
 
   const status =
     (load.status === "ready" && load.refreshing ? " · neuer Lauf läuft …" : "") +
-    (autoSelected ? " · Auswahl neu – Rechnung anklicken, dann p/h" : "");
+    (autoSelected ? " · Auswahl neu – Rechnung anklicken, dann p/h" : "") +
+    (decisionPending ? " · speichere Entscheidung …" : "") +
+    (currentRunBroken && load.status === "empty"
+      ? ` · ⚠ Aktueller Lauf fehlerhaft (${outboxFailMessage(load.fail)}) – Liste zeigt frühere Prüfungen, Entscheidungen gesperrt`
+      : "") +
+    (auditError ? ` · ⚠ ${auditError}` : "");
   const meta =
     history.length > 0
       ? `Geprüft · ${history.length} ${history.length === 1 ? "Rechnung" : "Rechnungen"}${status}`
@@ -224,6 +285,47 @@ export function App() {
       </section>
     ) : null;
 
+  const nav = (
+    <>
+      <div className="view-switch" role="tablist" aria-label="Ansicht">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "desk"}
+          className={view === "desk" ? "active" : ""}
+          data-testid="view-desk"
+          onClick={() => setView("desk")}
+        >
+          Prüftisch
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "audit"}
+          className={view === "audit" ? "active" : ""}
+          data-testid="view-audit"
+          onClick={() => setView("audit")}
+        >
+          Audit-Log
+        </button>
+      </div>
+      <label
+        className="reviewer-field"
+        title="Wer entscheidet: wird mit jeder Entscheidung und jedem Export ins Audit-Log geschrieben (kein Login, selbst eingetragen)."
+      >
+        Prüfer:in
+        <input
+          type="text"
+          value={reviewer}
+          maxLength={60}
+          placeholder="Name"
+          data-testid="reviewer"
+          onChange={(e) => setReviewer(cleanReviewer(e.target.value))}
+        />
+      </label>
+    </>
+  );
+
   return (
     <>
       <DropToInbox />
@@ -245,7 +347,9 @@ export function App() {
         onExport={exportDecisions}
         queueLabel="Geprüft"
         meta={meta}
-        notice={notice}
+        notice={view === "audit" ? <AuditView /> : notice}
+        nav={nav}
+        reviewer={reviewer}
       />
     </>
   );

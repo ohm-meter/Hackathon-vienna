@@ -24,10 +24,13 @@ export function HitlPanel({
   report,
   settings,
   onDecide,
+  reviewer,
 }: {
   report: InspectionReport;
   settings: OrangeSettings;
   onDecide: (action: HumanAction) => void;
+  /** Name from the header field; undefined = no audit log on this page. */
+  reviewer?: string;
 }) {
   const tone = ampelTone(report, settings);
   const proposeAllowed = canPropose(tone);
@@ -87,6 +90,13 @@ export function HitlPanel({
         </button>
       </div>
       <p className="disclaimer">Kein Versand, keine Zahlung — nur Vorschlag.</p>
+      {reviewer === undefined ? null : (
+        <p className={`audit-as ${reviewer ? "" : "missing"}`} data-testid="audit-as">
+          {reviewer
+            ? `Wird im Audit-Log als „${reviewer}“ eingetragen.`
+            : "Wird im Audit-Log „ohne Namen“ eingetragen — oben bei Prüfer:in den Namen eintragen."}
+        </p>
+      )}
       <p className="shortcut-hint">Tasten: j/k nächste/vorige · p vorschlagen · h anhalten</p>
       {tone === "red" ? (
         <p className="callback-hint" data-testid="callback-hint">

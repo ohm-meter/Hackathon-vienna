@@ -51,13 +51,16 @@ const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
  * posting into localhost). Host and Origin must both be a local name over
  * http, because this middleware runs before Vite's own host check.
  */
-export function sameOriginRequest(headers: {
-  host?: string;
-  origin?: string;
-  secFetchSite?: string;
-  contentType?: string;
-}): boolean {
-  if (headers.contentType?.split(";")[0]?.trim().toLowerCase() !== "application/pdf") return false;
+export function sameOriginRequest(
+  headers: {
+    host?: string;
+    origin?: string;
+    secFetchSite?: string;
+    contentType?: string;
+  },
+  contentType = "application/pdf",
+): boolean {
+  if (headers.contentType?.split(";")[0]?.trim().toLowerCase() !== contentType) return false;
   if (headers.secFetchSite && headers.secFetchSite !== "same-origin") return false;
   if (!headers.origin || !headers.host) return false;
   try {
@@ -68,6 +71,20 @@ export function sameOriginRequest(headers: {
       LOCAL_HOSTNAMES.has(host.hostname) &&
       origin.host === host.host
     );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * For GET requests from the page itself (browsers send no Origin on
+ * same-origin GET): local host name, and not marked cross-site.
+ */
+export function localReadRequest(headers: { host?: string; secFetchSite?: string }): boolean {
+  if (headers.secFetchSite && !["same-origin", "none"].includes(headers.secFetchSite)) return false;
+  if (!headers.host) return false;
+  try {
+    return LOCAL_HOSTNAMES.has(new URL(`http://${headers.host}`).hostname);
   } catch {
     return false;
   }
