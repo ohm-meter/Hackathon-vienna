@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@oliver'
 created_date: '2026-12-18T13:32:26Z'
-updated_date: '2026-12-18T13:33:58Z'
+updated_date: '2026-12-18T13:38:42Z'
 labels: []
 dependencies:
   - RR-5
@@ -42,3 +42,9 @@ Nach dem Merge von PR #9 zeigt die Web-App weiter die fest importierten Dateien 
 <!-- SECTION:PLAN:BEGIN -->
 1. Vite-Middleware: outbox/reports (summary.json + rep-*.json) unter /api/outbox bereitstellen. 2. App lädt Live-Berichte asynchron; ohne gültige Outbox leerer Zustand (kein Fake-OK). 3. Lupe/HITL am gewählten Live-Bericht; HITL nur humanStatus. 4. agent:run Dry-Run + DEMO-90s Protokoll + pnpm check. 5. PR ohne outbox/.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Commits: outbox API + App loader + empty state; DEMO-90s live path. Dry-run agent:run → 2 propose_pay / 1 hold (INV-2026-0099 IBANs as expected). pnpm check green. PR #11. Avoiding fight with demo-drop-marks (styles append-only).
+<!-- SECTION:NOTES:END -->
