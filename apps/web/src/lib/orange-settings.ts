@@ -1,8 +1,7 @@
-/** Per-browser stance for checks that are not IBAN-critical. Never "green". */
+/** Per-browser stance for checks that are not locked-critical. Never "green". */
 
 export const CONFIGURABLE_CHECKS = [
   { id: "vatid-text-vs-xml", label: "USt-Id weicht ab" },
-  { id: "vendor-list", label: "Lieferant oder Konto passt nicht" },
 ] as const;
 
 export type ConfigurableCheckId = (typeof CONFIGURABLE_CHECKS)[number]["id"];
@@ -14,7 +13,6 @@ export type OrangeSettings = Record<ConfigurableCheckId, CheckStance>;
 
 export const DEFAULT_ORANGE_SETTINGS: OrangeSettings = {
   "vatid-text-vs-xml": "orange",
-  "vendor-list": "orange",
 };
 
 export const LOCKED_RED_CHECKS = [
@@ -22,6 +20,7 @@ export const LOCKED_RED_CHECKS = [
   { id: "iban-mod97", label: "IBAN ungültig" },
   { id: "iban-unique-visual", label: "Mehrere IBANs im Text" },
   { id: "iban-unique-xml", label: "Mehrere IBANs im XML" },
+  { id: "vendor-list", label: "Lieferant oder Konto passt nicht" },
 ] as const;
 
 const STANCES = new Set<CheckStance>(["orange", "red"]);
