@@ -2,12 +2,13 @@
 id: RR-8
 title: demo-90s-script
 status: Done
-assignee:
-  - '@oliver'
+assignee: []
 created_date: '2026-12-18T12:05:01Z'
-updated_date: '2026-12-18T13:14:13Z'
+updated_date: '2026-12-18T13:17:30Z'
 labels: []
 dependencies: []
+modified_files:
+  - docs/DEMO-90s.md
 ordinal: 8000
 ---
 
@@ -31,11 +32,11 @@ Finalize docs/DEMO-90s.md. Owner: Arnold.
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-clean-en16931-b.pdf added; DEMO-90s documents UI fixtures (2 propose + 1 hold) and live inbox path; Orange kept because rr-7-orange-settings is on main. pnpm check green.
+clean-en16931-b.pdf added; DEMO-90s documents UI fixtures (2 propose + 1 hold) and live inbox path; Orange kept because rr-7-orange-settings is on main. pnpm check green. Also marked Done on main in 64cf070 after the pitch script landed in d6200cd.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-DEMO-90s matches the real repo: three fixture PDFs (clean, clean-b copy, mismatch), amounts/invoice numbers from engine, Orange references kept (on main). UI can demo the Summary without outbox via fixtures/reports. Verified: pnpm check green; docs list the same files as fixtures/invoices.
+DEMO-90s matches the real repo: three fixture PDFs (clean, clean-b copy, mismatch), amounts/invoice numbers from engine, Orange references kept (on main). UI can demo the Summary without outbox via fixtures/reports. Verified: pnpm check green; docs list the same files as fixtures/invoices. No send and no payment.
 <!-- SECTION:FINAL_SUMMARY:END -->
