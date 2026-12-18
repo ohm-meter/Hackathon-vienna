@@ -22,3 +22,9 @@ pruefung/*
 !pruefung/.gitkeep
 .vite/
 *.tsbuildinfo
+
+# Demovideo: Aufnahmen, Renderings und Abhängigkeiten. Die Skripte bleiben im Git.
+video/node_modules/
+video/assets/app/
+video/renders/
+video/ausgabe/

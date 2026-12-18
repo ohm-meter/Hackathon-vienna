@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "IBM Plex Sans"; src: url(assets/ibm-plex-sans-400.woff2) format("woff2"); font-weight: 400; font-style: normal; }
+      @font-face { font-family: "IBM Plex Sans"; src: url(assets/ibm-plex-sans-600.woff2) format("woff2"); font-weight: 600; font-style: normal; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #101614; }
+      #root { position: relative; width: 100%; height: 100%; font-family: "IBM Plex Sans", sans-serif; color: #f4f1ea; }
+      .clip { position: absolute; inset: 0; }
+      .wortmarke { position: absolute; left: 150px; top: 180px; font-size: 28px; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa89a; }
+      .titel { position: absolute; left: 150px; top: 360px; font-size: 104px; line-height: 1.02; font-weight: 600; letter-spacing: -0.04em; }
+      .unterzeile { position: absolute; left: 150px; top: 680px; width: 1400px; font-size: 40px; color: #9aa89a; letter-spacing: -0.02em; }
+      .szene .text { position: absolute; left: 80px; top: 0; bottom: 0; width: 460px; display: flex; flex-direction: column; justify-content: center; }
+      .szene .nr { font-size: 26px; letter-spacing: .1em; color: #9aa89a; border-top: 2px solid #3d9b8f; padding-top: 22px; margin-bottom: 26px; display: block; width: 90px; }
+      .szene h2 { font-size: 52px; line-height: 1.08; font-weight: 600; letter-spacing: -0.03em; }
+      .szene p { font-size: 30px; line-height: 1.4; color: #9aa89a; margin-top: 26px; }
+      .szene .rahmen { position: absolute; left: 580px; top: 163px; width: 1260px; height: 753px; border-radius: 22px; overflow: hidden; background: #18211c; border: 1px solid rgba(244, 241, 234, 0.12); box-shadow: 0 30px 80px rgb(0 0 0 / 35%); }
+      .szene .rahmen img { width: 100%; height: 100%; object-fit: cover; object-position: 0 0; display: block; }
+      .schluss { position: absolute; left: 150px; top: 330px; font-size: 96px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.05; }
+      .marke { position: absolute; left: 150px; bottom: 150px; font-size: 40px; font-weight: 600; }
+      .hinweis { position: absolute; right: 150px; bottom: 150px; font-size: 24px; color: #9aa89a; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="34.0" data-width="1920" data-height="1080">
+      <section id="intro" class="clip" data-start="0" data-duration="4.0" data-track-index="0">
+        <p class="wortmarke">Rechnung-Röntgen</p>
+        <h1 class="titel">Die Rechnung<br />unter der Lupe.</h1>
+        <p class="unterzeile">So prüfst du eine E-Rechnung. Ein Beispiel mit erfundenen Daten.</p>
+      </section>
+      <section id="s1" class="clip szene" data-start="4.0" data-duration="5.0" data-track-index="1">
+        <div class="text"><span class="nr">01</span><h2>Übersicht</h2><p>Zwei zum Vorschlagen, eine zum Anhalten.</p></div>
+        <div class="rahmen"><img src="assets/app/01-uebersicht.png" alt="" style="transform-origin:13% 20%" /></div>
+      </section>
+      <section id="s2" class="clip szene" data-start="9.0" data-duration="5.0" data-track-index="2">
+        <div class="text"><span class="nr">02</span><h2>Die angehaltene Rechnung</h2><p>INV-2026-0099 ist vorausgewählt.</p></div>
+        <div class="rahmen"><img src="assets/app/02-angehalten.png" alt="" style="transform-origin:15% 66%" /></div>
+      </section>
+      <section id="s3" class="clip szene" data-start="14.0" data-duration="5.0" data-track-index="3">
+        <div class="text"><span class="nr">03</span><h2>Zwei IBANs</h2><p>Links die IBAN, die du liest. Rechts eine andere im XML.</p></div>
+        <div class="rahmen"><img src="assets/app/03-zwei-ibans.png" alt="" style="transform-origin:46% 72%" /></div>
+      </section>
+      <section id="s4" class="clip szene" data-start="19.0" data-duration="5.0" data-track-index="4">
+        <div class="text"><span class="nr">04</span><h2>Zur Zahlung vorschlagen</h2><p>Diese Rechnung ist grün. Du schlägst sie vor.</p></div>
+        <div class="rahmen"><img src="assets/app/04-gruen-vorschlagen.png" alt="" style="transform-origin:86% 74%" /></div>
+      </section>
+      <section id="s5" class="clip szene" data-start="24.0" data-duration="5.0" data-track-index="5">
+        <div class="text"><span class="nr">05</span><h2>Nur der Status</h2><p>Der Klick sendet nichts und zahlt nichts.</p></div>
+        <div class="rahmen"><img src="assets/app/05-nur-status.png" alt="" style="transform-origin:84% 78%" /></div>
+      </section>
+      <section id="outro" class="clip" data-start="29.0" data-duration="5.0" data-track-index="6">
+        <h2 class="schluss">Du entscheidest.<br />Gezahlt wird nie.</h2>
+        <div class="marke">Rechnung-Röntgen</div>
+        <div class="hinweis">Ein Beispiel mit erfundenen Daten.</div>
+      </section>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo('#intro .wortmarke', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' }, 0.2);
+      tl.fromTo('#intro .titel', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }, 0.5);
+      tl.fromTo('#intro .unterzeile', { opacity: 0 }, { opacity: 1, duration: 0.6 }, 1.3);
+      tl.to('#intro', { opacity: 0, duration: 0.4 }, 3.6);
+      tl.fromTo('#s1', { opacity: 0 }, { opacity: 1, duration: 0.45 }, 4.0);
+      tl.fromTo('#s1 .text > *', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.12, ease: 'power3.out' }, 4.2);
+      tl.fromTo('#s1 img', { scale: 1 }, { scale: 1.35, duration: 5.0, ease: 'power1.inOut' }, 4.0);
+      tl.to('#s1', { opacity: 0, duration: 0.4 }, 8.6);
+      tl.fromTo('#s2', { opacity: 0 }, { opacity: 1, duration: 0.45 }, 9.0);
+      tl.fromTo('#s2 .text > *', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.12, ease: 'power3.out' }, 9.2);
+      tl.fromTo('#s2 img', { scale: 1 }, { scale: 1.35, duration: 5.0, ease: 'power1.inOut' }, 9.0);
+      tl.to('#s2', { opacity: 0, duration: 0.4 }, 13.6);
+      tl.fromTo('#s3', { opacity: 0 }, { opacity: 1, duration: 0.45 }, 14.0);
+      tl.fromTo('#s3 .text > *', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.12, ease: 'power3.out' }, 14.2);
+      tl.fromTo('#s3 img', { scale: 1 }, { scale: 1.35, duration: 5.0, ease: 'power1.inOut' }, 14.0);
+      tl.to('#s3', { opacity: 0, duration: 0.4 }, 18.6);
+      tl.fromTo('#s4', { opacity: 0 }, { opacity: 1, duration: 0.45 }, 19.0);
+      tl.fromTo('#s4 .text > *', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.12, ease: 'power3.out' }, 19.2);
+      tl.fromTo('#s4 img', { scale: 1 }, { scale: 1.35, duration: 5.0, ease: 'power1.inOut' }, 19.0);
+      tl.to('#s4', { opacity: 0, duration: 0.4 }, 23.6);
+      tl.fromTo('#s5', { opacity: 0 }, { opacity: 1, duration: 0.45 }, 24.0);
+      tl.fromTo('#s5 .text > *', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.12, ease: 'power3.out' }, 24.2);
+      tl.fromTo('#s5 img', { scale: 1 }, { scale: 1.35, duration: 5.0, ease: 'power1.inOut' }, 24.0);
+      tl.to('#s5', { opacity: 0, duration: 0.4 }, 28.6);
+      tl.fromTo('#outro .schluss', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }, 29.2);
+      tl.fromTo('#outro .marke, #outro .hinweis', { opacity: 0 }, { opacity: 1, duration: 0.6, stagger: 0.15 }, 30.0);
+      window.__timelines['main'] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
