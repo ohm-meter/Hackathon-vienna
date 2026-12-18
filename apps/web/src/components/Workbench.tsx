@@ -1,6 +1,6 @@
 import type { InspectionReport } from "@rr/shared";
 import type { ReactNode } from "react";
-import { HUMAN_STATUS_LABEL, VERDICT_LABEL, type HumanAction } from "../lib/human-status";
+import { ampelLabel, ampelTone, HUMAN_STATUS_LABEL, type HumanAction } from "../lib/human-status";
 import type { OrangeSettings } from "../lib/orange-settings";
 import { HitlPanel } from "./HitlPanel";
 import { Lupe } from "./Lupe";
@@ -64,6 +64,7 @@ export function Workbench({
                 const active = report.id === selected?.id;
                 const fileName = report.sourceFile.split("/").pop() ?? report.sourceFile;
                 const invoiceNumber = report.layers.visual?.invoiceNumber;
+                const tone = ampelTone(report, settings);
                 return (
                   <li key={report.id}>
                     <button
@@ -73,8 +74,11 @@ export function Workbench({
                       aria-pressed={active}
                       onClick={() => onSelect(report.id)}
                     >
-                      <span className={`verdict-chip ${report.verdict}`}>
-                        {VERDICT_LABEL[report.verdict]}
+                      <span
+                        className={`verdict-chip ${report.verdict} tone-${tone}`}
+                        data-tone={tone}
+                      >
+                        {ampelLabel(report, settings)}
                       </span>
                       <span className={invoiceNumber ? "report-file" : "report-file is-name"}>
                         {invoiceNumber ?? fileName}

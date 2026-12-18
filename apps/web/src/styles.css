@@ -242,6 +242,11 @@ button {
   color: var(--muted);
 }
 
+/* Soft hold (e.g. USt-Id): Ampel orange must win over verdict hold red. */
+.verdict-chip.tone-orange {
+  color: var(--review);
+}
+
 .report-file {
   grid-area: file;
   font-size: 0.78rem;
