@@ -79,6 +79,33 @@ pnpm agent:watch   # läuft weiter; Ctrl-C beendet
 - Die Web-UI lädt die Berichte beim Öffnen: nach „run done“ Seite neu laden.
 - Demo: `pnpm agent:watch` in einem Terminal, `pnpm dev:web` im zweiten, dann PDFs in `inbox/` ziehen.
 
+## Audit-Log (RR-20)
+
+`audit/audit.jsonl` (gitignored): eine JSON-Zeile pro Ereignis, wird nur angehängt, nie umgeschrieben.
+
+| Ereignis | Schreibt | Inhalt |
+|---|---|---|
+| `run` | Orchestrator, nach `summary.json` | je Datei: Name, abgelegt als (`ablage/…`/`pruefung/…`), **SHA-256 der PDF**, Report-Id, Urteil, Check-Ids mit Status |
+| `decision` | Web-Dev-Server (`POST /api/audit/decision`) | Report-Id, Datei, Report-Zeitpunkt, **Urteil laut Report auf der Platte** (nie aus dem Browser), von → nach, Prüfer:in |
+| `export` | Web-Dev-Server (`POST /api/audit/export`) | Zeilenzahl, Prüfer:in |
+
+- **Hash-Kette:** jede Zeile hat `prev` (Hash der vorigen Zeile, erste: `GENESIS`) und `hash` = SHA-256(prev + Zeile ohne `hash`). Ändern, Löschen oder Vertauschen einer Zeile bricht die Kette.
+- **Prüfen:** `pnpm auditlog:verify` → `OK: N Einträge` + **Anker** (letzter Hash) oder `GEBROCHEN in Zeile k: …` (Exit 1).
+- **Anker notieren:** Die Kette zeigt Änderungen, Löschungen in der Mitte und Vertauschungen. Dass am **Ende** Zeilen fehlen, sieht sie allein nicht — dafür den Anker (Nummer + Hash) festhalten (Screenshot, Export, Chat) und später vergleichen. Die Audit-Ansicht zeigt ihn an.
+- **Sperre:** Agent und Dev-Server schreiben über `audit/.lock` (`<pid>:<token>`) nacheinander; die Kette verzweigt nie. Eine Sperre wird nie nach Alter übernommen, nur wenn ihr Prozess nicht mehr läuft. Hängt sie nach 5 s noch, schlägt der Eintrag sichtbar fehl.
+- **Regeln für Entscheidungen (Server, unter der Sperre):** kein Wechsel ohne Änderung; „Vorschlagen“ ist verboten, sobald eine fest rote Prüfung fehlschlägt (nur einstellbare Prüfungen dürfen orange werden — wie am Prüftisch); `von` muss der zuletzt protokollierte Status genau dieser Berichtsversion sein. Sonst `409`.
+- **Nicht drin:** PDF-Text, Evidence-Texte, IBANs aus der PDF. Nur Namen, Hashes, Urteile, Check-Status, menschliche Entscheidungen.
+- **Prüfer:in** ist selbst eingetragen (kein Login) — die Kette beweist Reihenfolge und Unverändertheit, nicht die Identität.
+
+### In der Oberfläche (RR-21)
+
+- **Prüfer:in** (Feld oben rechts, bleibt im Browser): wird mit jeder Entscheidung und jedem Export ins Audit-Log geschrieben. Unter den Entscheidungs-Knöpfen steht, unter welchem Namen eingetragen wird; ohne Namen in Orange „ohne Namen“.
+- **Audit-Log** (Umschalter oben): alle Läufe, Entscheidungen und Exporte, neueste zuerst; ein Vorschlag gegen das Code-Urteil ist markiert. Das Banner zeigt „Kette intakt bis Eintrag #N · Anker …“ oder die erste gebrochene Zeile.
+- Die Ansicht prüft die Kette alle 3 Sekunden neu; **„Kette jetzt prüfen“** prüft sofort und zeigt die Uhrzeit der letzten Prüfung.
+- Eine Entscheidung zählt erst, wenn das Audit-Log sie angenommen hat. Sonst bleibt der Status unverändert und oben steht der Grund (z. B. „Rot kann nicht vorgeschlagen werden“).
+- **Grenze:** wer Schreibzugriff hat, kann die Datei komplett neu schreiben (alle Hashes neu berechnet) oder hinten kürzen. Das fällt nur gegen einen woanders festgehaltenen Anker auf. Kein Ersatz für ein manipulationssicheres Archiv; für P0 ausreichend.
+- Schlägt das Schreiben fehl, bleibt der Lauf gültig; CLI meldet `WARNING: audit_failed…`, die Oberfläche „⚠ Audit-Eintrag fehlgeschlagen“.
+
 ## Tests ohne echte Fixtures
 
 `@rr/engine/testing` (nur Tests, `pdf-lib` ist devDependency) erzeugt fiktive Factur-X-artige PDFs: `makeInvoicePdf`, `ciiInvoiceXml`, `visibleLines`.

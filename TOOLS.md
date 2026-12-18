@@ -61,6 +61,8 @@ nvm use && pnpm install && pnpm check
 
 **`pnpm: command not found`** — pnpm hängt an der Node-Version: nach `nvm use` erneut `npm i -g pnpm@9` (einmal pro Node-Version).
 
+**Seite zeigt eine andere App / `/api/…` liefert 401** — Port 5173 ist schon belegt (z. B. von einem anderen Vite-Projekt). Vite nimmt dann still den nächsten freien Port. Die richtige Adresse steht im Terminal von `pnpm dev:web` unter `Local:` (z. B. `http://localhost:5174`). Belegung prüfen: `lsof -nP -iTCP:5173 -sTCP:LISTEN`.
+
 ## Secrets (nie committen)
 
 Datei `.env.local` (gitignored), Vorlage `.env.example`:

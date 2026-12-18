@@ -80,6 +80,8 @@ const ruhe = (p, ms = 700) => p.waitForTimeout(ms);
   await schritt('Uebersicht', async () => {
     await p.goto(B, { waitUntil: 'networkidle' });
     await tafel();
+    await p.getByTestId('reviewer').fill('Ada Beispiel');
+    await p.getByTestId('audit-as').filter({ hasText: 'Ada Beispiel' }).waitFor();
     await p.getByTestId('lupe-visual').filter({ hasText: 'DE89370400440532013000' }).waitFor();
     await p.getByTestId('lupe-xml').filter({ hasText: 'DE12500105170648489890' }).waitFor();
     await p.getByTestId('lupe-mismatch').waitFor();
@@ -106,10 +108,43 @@ const ruhe = (p, ms = 700) => p.waitForTimeout(ms);
     await ruhe(p, 800);
     await foto('gruen-vorschlagen');
     await knopf.click();
-    await p.getByTestId('human-status').filter({ hasText: 'Vorgeschlagen' }).waitFor();
+    await p.getByTestId('human-status').filter({ hasText: 'Vorgeschlagen' }).waitFor({ timeout: 10000 });
+    await p.getByTestId('audit-as').filter({ hasText: 'Ada Beispiel' }).waitFor();
     await p.getByText('Kein Versand, keine Zahlung', { exact: false }).first().waitFor();
     await ruhe(p, 400);
     await foto('nur-status');
+  });
+
+  await schritt('Rot gesperrt', async () => {
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.locator('.report-pick', { hasText: 'INV-2026-0099' }).click();
+    await p.getByTestId('lupe-mismatch').waitFor();
+    const knopf = p.getByTestId('hitl-propose');
+    if (!(await knopf.isDisabled())) throw new Error('Zur Zahlung vorschlagen ist auf Rot offen');
+    await knopf.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await ruhe(p, 400);
+    await foto('rot-gesperrt');
+  });
+
+  await schritt('Pruefstufe', async () => {
+    await p.locator('.settings-drawer summary').click();
+    await p.getByTestId('orange-settings').waitFor();
+    await p.getByText('Immer rot').first().waitFor();
+    const orange = p.getByRole('radio', { name: 'Orange, zweite Prüfung' });
+    await orange.waitFor();
+    if (!(await orange.isChecked())) throw new Error('USt-Id steht nicht auf Orange');
+    await p.getByTestId('orange-settings').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await ruhe(p, 400);
+    await foto('pruefstufe');
+  });
+
+  await schritt('Audit', async () => {
+    await p.getByTestId('view-audit').click();
+    await p.getByTestId('audit-banner').filter({ hasText: 'Kette intakt' }).waitFor({ timeout: 10000 });
+    await p.getByText('Entscheidung', { exact: true }).first().waitFor();
+    await p.getByText('Ada Beispiel').first().waitFor();
+    await ruhe(p, 500);
+    await foto('audit');
   });
 
   await br.close();

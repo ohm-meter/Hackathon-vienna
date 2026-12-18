@@ -1,32 +1,146 @@
 #!/usr/bin/env python3
-"""Baut index.html (Demovideo) aus den Aufnahmen in assets/app. Texte und Szenen hier pflegen."""
+"""Baut index.html und die Stimme. Sprechertext hier pflegen. Stimme: Petra (Premium), lokal, kein Netz."""
+import subprocess
 from pathlib import Path
 
-SZENEN = [
-    # Datei, Schritt, Titel, Zeile, Fokus x %, Fokus y %
-    ('01-uebersicht.png', '01', 'Übersicht', 'Zwei zum Vorschlagen, eine zum Anhalten.', 13, 20),
-    ('02-angehalten.png', '02', 'Die angehaltene Rechnung', 'INV-2026-0099 ist vorausgewählt.', 15, 66),
-    ('03-zwei-ibans.png', '03', 'Zwei IBANs', 'Links die IBAN, die du liest. Rechts eine andere im XML.', 46, 72),
-    ('04-gruen-vorschlagen.png', '04', 'Zur Zahlung vorschlagen', 'Diese Rechnung ist grün. Du schlägst sie vor.', 86, 74),
-    ('05-nur-status.png', '05', 'Nur der Status', 'Der Klick sendet nichts und zahlt nichts.', 84, 78),
-]
-INTRO, PRO, OUTRO = 4.0, 5.0, 5.0
-dauer = INTRO + PRO * len(SZENEN) + OUTRO
+STIMME = "Petra (Premium)"
+TEMPO = "138"
+PAUSE = 1.6
 
-szenen_html, anim = [], []
-for i, (bild, nr, titel, zeile, fx, fy) in enumerate(SZENEN):
-    t0 = INTRO + i * PRO
-    sid = f's{i+1}'
-    szenen_html.append(f'''      <section id="{sid}" class="clip szene" data-start="{t0}" data-duration="{PRO}" data-track-index="{i+1}">
+INTRO = (
+    "intro",
+    "Rechnung-Röntgen legt eine E-Rechnung unter die Lupe. "
+    "Der Orchestrator hat die Inbox allein gelesen. Du entscheidest, und gezahlt wird nie. "
+    "Alles hier sind erfundene Belege.",
+)
+OUTRO = (
+    "outro",
+    "Du entscheidest. Gezahlt wird nie.",
+)
+SZENEN = [
+    # Datei, Schritt, Titel, Zeile, Fokus x %, Fokus y %, Stimme
+    (
+        "01-uebersicht.png", "01", "Übersicht",
+        "Zwei zum Vorschlagen, eine zum Anhalten.",
+        13, 20,
+        "In der Live-Outbox liegen drei Dateien. Die Ampel zeigt zwei zum Vorschlagen und eine zum Anhalten. "
+        "Das ist das Urteil des Programms. Dein späterer Klick ändert diese Zahlen nicht.",
+    ),
+    (
+        "02-angehalten.png", "02", "Die angehaltene Rechnung",
+        "INV-2026-0099 ist vorausgewählt.",
+        15, 66,
+        "Vorausgewählt ist die Rechnung INV-2026-0099. Sie ist die eine, die angehalten wird. "
+        "Der Betrag von 1.190,00 € steht als nicht ausgezahlt.",
+    ),
+    (
+        "03-zwei-ibans.png", "03", "Zwei IBANs",
+        "Links die IBAN, die du liest. Rechts eine andere im XML.",
+        46, 72,
+        "Links steht die IBAN, die du auf dem Blatt liest. Rechts steht eine andere, aus dem XML. "
+        "Der Vergleich markiert die Stellen, die sich unterscheiden. Deshalb rot, und die Lieferantenliste schlägt ebenfalls an. Bezahlt wird daraus nichts.",
+    ),
+    (
+        "06-rot-gesperrt.png", "04", "Auf Rot gesperrt",
+        "Zur Zahlung vorschlagen bleibt zu.",
+        82, 48,
+        "Solange die Prüfung rot ist, bleibt Zur Zahlung vorschlagen gesperrt. Rot ist ein Hardstop. "
+        "Du kannst die Rechnung anhalten. Hinaus geht dabei nichts.",
+    ),
+    (
+        "04-gruen-vorschlagen.png", "05", "Zur Zahlung vorschlagen",
+        "Diese Rechnung ist grün. Du schlägst sie vor.",
+        86, 74,
+        "Diese Rechnung ist grün, INV-2026-0042. IBAN und Lieferant stimmen. "
+        "Hier ist Zur Zahlung vorschlagen offen. Der Name Ada Beispiel steht nur im Audit-Log, ohne Anmeldung.",
+    ),
+    (
+        "05-nur-status.png", "06", "Nur der Status",
+        "Der Klick sendet nichts und zahlt nichts.",
+        84, 78,
+        "Der Klick setzt nur den Status auf Vorgeschlagen. Die Ampel bleibt bei zwei zu eins. "
+        "Kein Versand, keine Zahlung. Der Entwurf wird nicht gesendet.",
+    ),
+    (
+        "07-pruefstufe.png", "07", "Prüfstufe",
+        "Orange nur bei der USt-Id. IBAN und Lieferantenliste immer rot.",
+        18, 68,
+        "Die Prüfstufe gilt nur in diesem Browser. Orange, eine zweite Prüfung, stellst du nur bei der USt-Id ein. "
+        "IBAN und Lieferantenliste bleiben immer rot. Eine Einstellung macht nichts grün.",
+    ),
+    (
+        "08-audit.png", "08", "Audit-Log",
+        "Die Kette hält die Entscheidung fest. Gezahlt wird nicht.",
+        50, 38,
+        "Im Audit-Log steht der Prüflauf und danach diese Entscheidung, unter dem Namen Ada Beispiel. "
+        "Die Kette ist intakt: jede Zeile trägt den Hash der vorigen. Gezahlt oder versendet wird auch hier nichts.",
+    ),
+]
+
+wurzel = Path(__file__).resolve().parents[1]
+stimme_ordner = wurzel / "assets" / "stimme"
+stimme_ordner.mkdir(parents=True, exist_ok=True)
+
+
+def clip(name, text):
+    aiff = stimme_ordner / f"{name}.aiff"
+    wav = stimme_ordner / f"{name}.wav"
+    subprocess.run(["say", "-v", STIMME, "-r", TEMPO, "-o", str(aiff), text], check=True)
+    subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-y", "-i", str(aiff), "-ac", "1", "-ar", "48000", str(wav)],
+        check=True,
+    )
+    aiff.unlink()
+    dauer = float(subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(wav)],
+        text=True,
+    ).strip())
+    return dauer
+
+
+intro_spruch_dauer = clip(*INTRO)
+outro_spruch_dauer = clip(*OUTRO)
+INTRO_DAUER = round(intro_spruch_dauer + PAUSE, 2)
+OUTRO_DAUER = round(max(outro_spruch_dauer + PAUSE, 6.0), 2)
+szenen_dauer = [round(clip(f"s{i+1}", szene[6]) + PAUSE, 2) for i, szene in enumerate(SZENEN)]
+dauer = round(INTRO_DAUER + sum(szenen_dauer) + OUTRO_DAUER, 2)
+
+szenen_html, anim, audio = [], [], []
+audio.append(
+    f'      <audio id="stimme-intro" class="stimme" src="assets/stimme/intro.wav" data-start="0" data-duration="{intro_spruch_dauer:.2f}" data-track-index="8" data-volume="1"></audio>'
+)
+t = INTRO_DAUER
+iban_mitte = None
+for i, (bild, nr, titel, zeile, fx, fy, _spruch) in enumerate(SZENEN):
+    d = szenen_dauer[i]
+    sid = f"s{i+1}"
+    if bild.startswith("03-"):
+        iban_mitte = round(t + d / 2, 2)
+    szenen_html.append(
+        f'''      <section id="{sid}" class="clip szene" data-start="{t}" data-duration="{d}" data-track-index="{i+1}">
         <div class="text"><span class="nr">{nr}</span><h2>{titel}</h2><p>{zeile}</p></div>
         <div class="rahmen"><img src="assets/app/{bild}" alt="" style="transform-origin:{fx}% {fy}%" /></div>
-      </section>''')
-    anim.append(f"      tl.fromTo('#{sid}', {{ opacity: 0 }}, {{ opacity: 1, duration: 0.45 }}, {t0});")
-    anim.append(f"      tl.fromTo('#{sid} .text > *', {{ opacity: 0, y: 24 }}, {{ opacity: 1, y: 0, duration: 0.6, stagger: 0.12, ease: 'power3.out' }}, {t0 + 0.2});")
-    anim.append(f"      tl.fromTo('#{sid} img', {{ scale: 1 }}, {{ scale: 1.35, duration: {PRO}, ease: 'power1.inOut' }}, {t0});")
-    anim.append(f"      tl.to('#{sid}', {{ opacity: 0, duration: 0.4 }}, {t0 + PRO - 0.4});")
+      </section>'''
+    )
+    audio.append(
+        f'      <audio id="stimme-{sid}" class="stimme" src="assets/stimme/{sid}.wav" data-start="{t}" data-duration="{d - PAUSE:.2f}" data-track-index="8" data-volume="1"></audio>'
+    )
+    anim.append(f"      tl.fromTo('#{sid}', {{ opacity: 0 }}, {{ opacity: 1, duration: 0.45 }}, {t});")
+    anim.append(
+        f"      tl.fromTo('#{sid} .text > *', {{ opacity: 0, y: 24 }}, {{ opacity: 1, y: 0, duration: 0.6, stagger: 0.12, ease: 'power3.out' }}, {t + 0.2});"
+    )
+    anim.append(
+        f"      tl.fromTo('#{sid} img', {{ scale: 1 }}, {{ scale: 1.18, duration: {d}, ease: 'power1.inOut' }}, {t});"
+    )
+    anim.append(f"      tl.to('#{sid}', {{ opacity: 0, duration: 0.4 }}, {t + d - 0.4});")
+    t = round(t + d, 2)
 
-t_out = INTRO + PRO * len(SZENEN)
+t_out = t
+audio.append(
+    f'      <audio id="stimme-outro" class="stimme" src="assets/stimme/outro.wav" data-start="{t_out}" data-duration="{outro_spruch_dauer:.2f}" data-track-index="8" data-volume="1"></audio>'
+)
+(stimme_ordner / "poster-sekunde.txt").write_text(f"{iban_mitte:.2f}\n", encoding="utf-8")
+
 html = f'''<!doctype html>
 <html lang="de" data-resolution="landscape">
   <head>
@@ -40,6 +154,7 @@ html = f'''<!doctype html>
       html, body {{ width: 1920px; height: 1080px; overflow: hidden; background: #101614; }}
       #root {{ position: relative; width: 100%; height: 100%; font-family: "IBM Plex Sans", sans-serif; color: #f4f1ea; }}
       .clip {{ position: absolute; inset: 0; }}
+      audio.stimme {{ position: absolute; width: 0; height: 0; }}
       .wortmarke {{ position: absolute; left: 150px; top: 180px; font-size: 28px; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa89a; }}
       .titel {{ position: absolute; left: 150px; top: 360px; font-size: 104px; line-height: 1.02; font-weight: 600; letter-spacing: -0.04em; }}
       .unterzeile {{ position: absolute; left: 150px; top: 680px; width: 1400px; font-size: 40px; color: #9aa89a; letter-spacing: -0.02em; }}
@@ -56,17 +171,18 @@ html = f'''<!doctype html>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="{dauer}" data-width="1920" data-height="1080">
-      <section id="intro" class="clip" data-start="0" data-duration="{INTRO}" data-track-index="0">
+      <section id="intro" class="clip" data-start="0" data-duration="{INTRO_DAUER}" data-track-index="0">
         <p class="wortmarke">Rechnung-Röntgen</p>
         <h1 class="titel">Die Rechnung<br />unter der Lupe.</h1>
         <p class="unterzeile">So prüfst du eine E-Rechnung. Ein Beispiel mit erfundenen Daten.</p>
       </section>
 {chr(10).join(szenen_html)}
-      <section id="outro" class="clip" data-start="{t_out}" data-duration="{OUTRO}" data-track-index="{len(SZENEN)+1}">
+      <section id="outro" class="clip" data-start="{t_out}" data-duration="{OUTRO_DAUER}" data-track-index="{len(SZENEN)+1}">
         <h2 class="schluss">Du entscheidest.<br />Gezahlt wird nie.</h2>
         <div class="marke">Rechnung-Röntgen</div>
         <div class="hinweis">Ein Beispiel mit erfundenen Daten.</div>
       </section>
+{chr(10).join(audio)}
     </div>
     <script>
       window.__timelines = window.__timelines || {{}};
@@ -74,7 +190,7 @@ html = f'''<!doctype html>
       tl.fromTo('#intro .wortmarke', {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' }}, 0.2);
       tl.fromTo('#intro .titel', {{ opacity: 0, y: 40 }}, {{ opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }}, 0.5);
       tl.fromTo('#intro .unterzeile', {{ opacity: 0 }}, {{ opacity: 1, duration: 0.6 }}, 1.3);
-      tl.to('#intro', {{ opacity: 0, duration: 0.4 }}, {INTRO - 0.4});
+      tl.to('#intro', {{ opacity: 0, duration: 0.4 }}, {max(INTRO_DAUER - 0.4, 0.2)});
 {chr(10).join(anim)}
       tl.fromTo('#outro .schluss', {{ opacity: 0, y: 40 }}, {{ opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }}, {t_out + 0.2});
       tl.fromTo('#outro .marke, #outro .hinweis', {{ opacity: 0 }}, {{ opacity: 1, duration: 0.6, stagger: 0.15 }}, {t_out + 1.0});
@@ -84,5 +200,5 @@ html = f'''<!doctype html>
   </body>
 </html>
 '''
-Path(__file__).resolve().parents[1].joinpath('index.html').write_text(html, encoding='utf-8')
-print(f'{dauer} s')
+(wurzel / "index.html").write_text(html, encoding="utf-8")
+print(f"{dauer:.1f} s, Poster bei {iban_mitte:.1f} s")

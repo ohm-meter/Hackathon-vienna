@@ -6,7 +6,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests",
     "start": "tsx src/meta.ts",
-    "watch": "tsx src/watch-cli.ts"
+    "watch": "tsx src/watch-cli.ts",
+    "auditlog:verify": "tsx src/audit-verify-cli.ts"
   },
   "dependencies": {
     "@rr/engine": "workspace:*",
