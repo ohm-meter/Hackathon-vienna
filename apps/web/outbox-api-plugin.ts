@@ -54,17 +54,30 @@ export function outboxApiPlugin(repoRoot: string): Plugin {
       names = [];
     }
 
-    const reports: unknown[] = [];
-    for (const name of names.sort()) {
-      const raw = readJsonFile(join(outDir, name));
-      if (raw !== null) reports.push(raw);
-    }
-
-    if (reports.length === 0) {
+    if (names.length === 0) {
       res.statusCode = 404;
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.end(JSON.stringify({ ok: false, reason: "no_reports" }));
       return;
+    }
+
+    const reports: unknown[] = [];
+    for (const name of names.sort()) {
+      const raw = readJsonFile(join(outDir, name));
+      // Unreadable/corrupt JSON must not be dropped — that would hide a hold.
+      if (raw === null) {
+        res.statusCode = 404;
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.end(
+          JSON.stringify({
+            ok: false,
+            reason: "invalid_reports",
+            detail: name,
+          }),
+        );
+        return;
+      }
+      reports.push(raw);
     }
 
     res.statusCode = 200;

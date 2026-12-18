@@ -27,6 +27,7 @@ export type OutboxLoadFail = {
     | "invalid_summary"
     | "no_reports"
     | "invalid_reports"
+    | "incomplete_outbox"
     | "fetch_failed";
   detail?: string;
 };
@@ -40,6 +41,8 @@ const FAIL_COPY: Record<OutboxLoadFail["reason"], string> = {
   no_reports:
     "Lauf ohne gültige Berichte (rep-*.json). Keine bestandene Prüfung.",
   invalid_reports: "Berichte in outbox/reports konnten nicht gelesen werden.",
+  incomplete_outbox:
+    "Outbox unvollständig: Berichte und summary.json stimmen nicht überein.",
   fetch_failed: "Outbox nicht erreichbar. Zuerst pnpm agent:run ausführen.",
 };
 
@@ -80,9 +83,34 @@ export function parseOutboxSummary(data: unknown): OutboxSummary | null {
   return summary;
 }
 
+/** True when every summary counter matches the parsed reports. */
+export function summaryMatchesReports(
+  summary: OutboxSummary,
+  reports: InspectionReport[],
+): boolean {
+  if (summary.processed !== reports.length) return false;
+  let propose_pay = 0;
+  let hold = 0;
+  let unverifiable = 0;
+  let awaiting_human = 0;
+  for (const report of reports) {
+    if (report.verdict === "propose_pay") propose_pay += 1;
+    else if (report.verdict === "hold") hold += 1;
+    else unverifiable += 1;
+    if (report.humanStatus === "awaiting_human") awaiting_human += 1;
+  }
+  return (
+    summary.propose_pay === propose_pay &&
+    summary.hold === hold &&
+    summary.unverifiable === unverifiable &&
+    summary.awaiting_human === awaiting_human
+  );
+}
+
 /**
  * Build a live outbox payload from raw JSON files.
- * Requires summary.json (batch complete) and at least one valid rep-*.json.
+ * Requires summary.json (batch complete), every rep-*.json valid, and
+ * summary counts matching the reports — never a partial “success”.
  */
 export function buildOutboxPayload(input: {
   summaryRaw: unknown | null;
@@ -96,20 +124,24 @@ export function buildOutboxPayload(input: {
     return { ok: false, reason: "invalid_summary" };
   }
 
+  if (input.reportRaws.length === 0) {
+    return { ok: false, reason: "no_reports" };
+  }
+
   const reports: InspectionReport[] = [];
-  let anyInvalid = false;
   for (const raw of input.reportRaws) {
     try {
       reports.push(parseInspectionReport(raw));
     } catch {
-      anyInvalid = true;
+      return { ok: false, reason: "invalid_reports" };
     }
   }
 
-  if (reports.length === 0) {
+  if (!summaryMatchesReports(summary, reports)) {
     return {
       ok: false,
-      reason: anyInvalid ? "invalid_reports" : "no_reports",
+      reason: "incomplete_outbox",
+      detail: `summary.processed=${summary.processed}, reports=${reports.length}`,
     };
   }
 

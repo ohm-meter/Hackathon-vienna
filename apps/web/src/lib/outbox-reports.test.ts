@@ -62,6 +62,26 @@ describe("buildOutboxPayload", () => {
     });
     expect(result).toEqual({ ok: false, reason: "no_reports" });
   });
+
+  it("rejects a partial outbox when one rep-*.json is invalid", () => {
+    const result = buildOutboxPayload({
+      summaryRaw: liveSummary,
+      reportRaws: [samplePropose, sampleProposeB, { id: "broken" }],
+    });
+    expect(result).toEqual({ ok: false, reason: "invalid_reports" });
+  });
+
+  it("rejects when surviving reports disagree with summary.processed", () => {
+    const result = buildOutboxPayload({
+      summaryRaw: liveSummary,
+      // Missing hold: overview would show 2 propose_pay / 0 hold while header says 3.
+      reportRaws: [samplePropose, sampleProposeB],
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toBe("incomplete_outbox");
+    expect(outboxFailMessage(result)).toMatch(/stimmen nicht überein/);
+  });
 });
 
 describe("fetchLiveOutbox", () => {
