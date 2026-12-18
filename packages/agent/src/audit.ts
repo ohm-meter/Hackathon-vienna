@@ -17,7 +17,8 @@
  */
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { appendFile, lstat, mkdir, open, readFile, stat, unlink } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, mkdir, open, readFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 
 export const AUDIT_DIR = "audit";
@@ -53,9 +54,21 @@ export type AuditEvent =
 
 export type AuditEntry = AuditEvent & { seq: number; at: string; prev: string; hash: string };
 
+/**
+ * `lastHash`/`lastSeq` are the anchor: note them (screenshot, export, chat)
+ * to later prove that nothing was cut off at the end — a chain alone cannot
+ * show that its newest lines were deleted.
+ */
 export type AuditVerify =
-  | { ok: true; count: number }
+  | { ok: true; count: number; lastHash?: string }
   | { ok: false; count: number; brokenLine: number; reason: string };
+
+/** Thrown when a precondition (checked under the lock) refuses the event. */
+export class AuditRejected extends Error {
+  constructor(readonly reason: string) {
+    super(reason);
+  }
+}
 
 export function auditPath(root: string): string {
   return join(root, AUDIT_DIR, AUDIT_FILE);
@@ -106,18 +119,13 @@ export function verifyAuditLines(lines: string[]): AuditVerify {
     prev = hash;
     count++;
   }
-  return { ok: true, count };
+  return count === 0 ? { ok: true, count } : { ok: true, count, lastHash: prev };
 }
 
 export async function readAudit(
   root: string,
 ): Promise<{ entries: AuditEntry[]; verify: AuditVerify }> {
-  let text = "";
-  try {
-    text = await readFile(auditPath(root), "utf8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
-  }
+  const text = await readAuditText(auditPath(root));
   const lines = text.split("\n");
   const verify = verifyAuditLines(lines);
   const entries: AuditEntry[] = [];
@@ -132,11 +140,47 @@ export async function readAudit(
   return { entries, verify };
 }
 
-/** Appends one event under the lock and returns the written entry. */
+/** Reads the log; never through a symlink. Missing file → "". */
+async function readAuditText(path: string): Promise<string> {
+  let handle;
+  try {
+    handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return "";
+    if (code === "ELOOP") throw new Error(`Refusing to read: ${path} is a symlink`);
+    throw err;
+  }
+  try {
+    return await handle.readFile("utf8");
+  } finally {
+    await handle.close();
+  }
+}
+
+function parseEntries(text: string): AuditEntry[] {
+  const out: AuditEntry[] = [];
+  for (const line of text.split("\n")) {
+    if (line.trim() === "") continue;
+    try {
+      out.push(JSON.parse(line) as AuditEntry);
+    } catch {
+      // damaged line: verify reports it
+    }
+  }
+  return out;
+}
+
+/**
+ * Appends one event under the lock and returns the written entry.
+ * `precondition` sees the current entries under the same lock and can
+ * refuse the event (throws AuditRejected), so checks and write are atomic.
+ */
 export async function appendAudit(
   root: string,
   event: AuditEvent,
   now: () => Date = () => new Date(),
+  precondition?: (entries: AuditEntry[]) => string | null,
 ): Promise<AuditEntry> {
   const dir = join(root, AUDIT_DIR);
   const info = await lstat(dir).catch((err: NodeJS.ErrnoException) => {
@@ -147,10 +191,28 @@ export async function appendAudit(
   if (!info) await mkdir(dir, { recursive: true });
 
   return withLock(join(dir, ".lock"), async () => {
-    const { prev, seq } = await chainTail(auditPath(root));
+    const path = auditPath(root);
+    const text = await readAuditText(path);
+    if (precondition) {
+      const refused = precondition(parseEntries(text));
+      if (refused) throw new AuditRejected(refused);
+    }
+    const { prev, seq } = chainTail(text);
     const withoutHash = { seq, at: now().toISOString(), prev, ...event };
     const entry = { ...withoutHash, hash: entryHash(withoutHash, prev) } as AuditEntry;
-    await appendFile(auditPath(root), `${JSON.stringify(entry)}\n`, "utf8");
+    // A last line without its newline (partial write, manual edit) would
+    // otherwise be glued to this entry.
+    const sep = text.length > 0 && !text.endsWith("\n") ? "\n" : "";
+    const handle = await open(
+      path,
+      constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW,
+      0o644,
+    );
+    try {
+      await handle.writeFile(`${sep}${JSON.stringify(entry)}\n`, "utf8");
+    } finally {
+      await handle.close();
+    }
     return entry;
   });
 }
@@ -159,14 +221,7 @@ export async function appendAudit(
  * Next prev/seq. A damaged last line is chained over (its raw text hashed),
  * so writing never stops — verify still reports where the damage is.
  */
-async function chainTail(path: string): Promise<{ prev: string; seq: number }> {
-  let text = "";
-  try {
-    text = await readFile(path, "utf8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return { prev: GENESIS, seq: 1 };
-    throw err;
-  }
+function chainTail(text: string): { prev: string; seq: number } {
   const lines = text.split("\n").filter((l) => l.trim() !== "");
   const last = lines.at(-1);
   if (!last) return { prev: GENESIS, seq: 1 };
@@ -182,32 +237,55 @@ async function chainTail(path: string): Promise<{ prev: string; seq: number }> {
 }
 
 const LOCK_WAIT_MS = 5000;
-const LOCK_STALE_MS = 10000;
 
+/** True when the process that wrote the lock no longer exists. */
+function holderGone(content: string): boolean {
+  const pid = Number(content.split(":")[0]);
+  if (!Number.isInteger(pid) || pid <= 0) return false; // unknown: never steal
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === "ESRCH";
+  }
+}
+
+/**
+ * Exclusive lock file holding "<pid>:<token>". Never stolen by age (a slow
+ * holder would fork the chain); only when its process has exited. Released
+ * only by its owner.
+ */
 async function withLock<T>(lockPath: string, fn: () => Promise<T>): Promise<T> {
+  const token = `${process.pid}:${createHash("sha256").update(String(Math.random()) + Date.now()).digest("hex").slice(0, 16)}`;
   const started = Date.now();
   for (;;) {
     try {
       const handle = await open(lockPath, "wx");
-      await handle.close();
+      try {
+        await handle.writeFile(token, "utf8");
+      } finally {
+        await handle.close();
+      }
       break;
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
-      const age = await stat(lockPath).then(
-        (s) => Date.now() - s.mtimeMs,
-        () => 0,
-      );
-      if (age > LOCK_STALE_MS) {
-        await unlink(lockPath).catch(() => {});
+      const holder = await readFile(lockPath, "utf8").catch(() => "");
+      if (holder && holderGone(holder)) {
+        // Remove only that exact stale lock, then retry.
+        const again = await readFile(lockPath, "utf8").catch(() => "");
+        if (again === holder) await unlink(lockPath).catch(() => {});
         continue;
       }
-      if (Date.now() - started > LOCK_WAIT_MS) throw new Error("audit log is locked");
+      if (Date.now() - started > LOCK_WAIT_MS) {
+        throw new Error(`audit log is locked (${lockPath}); remove it only if no run is active`);
+      }
       await new Promise((r) => setTimeout(r, 15));
     }
   }
   try {
     return await fn();
   } finally {
-    await unlink(lockPath).catch(() => {});
+    const current = await readFile(lockPath, "utf8").catch(() => "");
+    if (current === token) await unlink(lockPath).catch(() => {});
   }
 }

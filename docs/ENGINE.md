@@ -90,11 +90,13 @@ pnpm agent:watch   # läuft weiter; Ctrl-C beendet
 | `export` | Web-Dev-Server (`POST /api/audit/export`) | Zeilenzahl, Prüfer:in |
 
 - **Hash-Kette:** jede Zeile hat `prev` (Hash der vorigen Zeile, erste: `GENESIS`) und `hash` = SHA-256(prev + Zeile ohne `hash`). Ändern, Löschen oder Vertauschen einer Zeile bricht die Kette.
-- **Prüfen:** `pnpm auditlog:verify` → `OK: N Einträge` oder `GEBROCHEN in Zeile k: …` (Exit 1).
-- **Sperre:** Agent und Dev-Server schreiben über `audit/.lock` nacheinander; die Kette verzweigt nie.
+- **Prüfen:** `pnpm auditlog:verify` → `OK: N Einträge` + **Anker** (letzter Hash) oder `GEBROCHEN in Zeile k: …` (Exit 1).
+- **Anker notieren:** Die Kette zeigt Änderungen, Löschungen in der Mitte und Vertauschungen. Dass am **Ende** Zeilen fehlen, sieht sie allein nicht — dafür den Anker (Nummer + Hash) festhalten (Screenshot, Export, Chat) und später vergleichen. Die Audit-Ansicht zeigt ihn an.
+- **Sperre:** Agent und Dev-Server schreiben über `audit/.lock` (`<pid>:<token>`) nacheinander; die Kette verzweigt nie. Eine Sperre wird nie nach Alter übernommen, nur wenn ihr Prozess nicht mehr läuft. Hängt sie nach 5 s noch, schlägt der Eintrag sichtbar fehl.
+- **Regeln für Entscheidungen (Server, unter der Sperre):** kein Wechsel ohne Änderung; „Vorschlagen“ ist verboten, sobald eine fest rote Prüfung fehlschlägt (nur einstellbare Prüfungen dürfen orange werden — wie am Prüftisch); `von` muss der zuletzt protokollierte Status genau dieser Berichtsversion sein. Sonst `409`.
 - **Nicht drin:** PDF-Text, Evidence-Texte, IBANs aus der PDF. Nur Namen, Hashes, Urteile, Check-Status, menschliche Entscheidungen.
 - **Prüfer:in** ist selbst eingetragen (kein Login) — die Kette beweist Reihenfolge und Unverändertheit, nicht die Identität.
-- **Grenze:** wer die Datei komplett neu schreibt (alle Hashes neu berechnet), fällt nur auf, wenn ein früherer Hash woanders festgehalten ist (z. B. Export, Screenshot). Für P0 ausreichend.
+- **Grenze:** wer Schreibzugriff hat, kann die Datei komplett neu schreiben (alle Hashes neu berechnet) oder hinten kürzen. Das fällt nur gegen einen woanders festgehaltenen Anker auf. Kein Ersatz für ein manipulationssicheres Archiv; für P0 ausreichend.
 - Schlägt das Schreiben fehl, bleibt der Lauf gültig; CLI meldet `WARNING: audit_failed…`, die Oberfläche „⚠ Audit-Eintrag fehlgeschlagen“.
 
 ## Tests ohne echte Fixtures

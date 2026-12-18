@@ -10,6 +10,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const { verify } = await readAudit(root);
 if (verify.ok) {
   console.log(`OK: ${verify.count} Einträge, Kette intakt (${auditPath(root)})`);
+  if (verify.lastHash) {
+    console.log(
+      `Anker: Eintrag #${verify.count}, Hash ${verify.lastHash}\n` +
+        "Diesen Anker notieren: nur damit lässt sich später zeigen, dass am Ende nichts gelöscht wurde.",
+    );
+  }
 } else {
   console.error(
     `GEBROCHEN in Zeile ${verify.brokenLine}: ${verify.reason}. ` +

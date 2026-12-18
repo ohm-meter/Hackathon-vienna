@@ -4,6 +4,7 @@
  * the report on disk there, never from the browser.
  */
 import type { InspectionReport } from "@rr/shared";
+import { CONFIGURABLE_CHECKS } from "./orange-settings";
 
 export const REVIEWER_KEY = "rr-reviewer";
 const STATUSES = ["awaiting_human", "proposed", "held", "dismissed"] as const;
@@ -49,6 +50,39 @@ export function parseExportRequest(body: unknown): { rows: number; reviewer: str
     return null;
   }
   return { rows: b.rows, reviewer: cleanReviewer(b.reviewer) };
+}
+
+const SOFTENABLE = new Set<string>(CONFIGURABLE_CHECKS.map((c) => c.id));
+
+/**
+ * Server-side rules for a decision, evaluated under the audit lock:
+ * - no-op transitions are refused
+ * - proposing is refused when any failed check is locked red (same rule as
+ *   the desk: only configurable checks may be softened to orange)
+ * - `from` must equal the last logged status for this exact report version
+ *   (or awaiting_human when none), so the history has no gaps or forks
+ */
+export function decisionPrecondition(
+  d: DecisionRequest,
+  report: { id: string; createdAt: string; checks: { id: string; status: string }[] },
+  entries: { type: string; reportId?: string; reportCreatedAt?: string; to?: string }[],
+): string | null {
+  if (d.from === d.to) return "no_change";
+  if (d.to === "proposed") {
+    const red = report.checks.some((c) => c.status === "fail" && !SOFTENABLE.has(c.id));
+    if (red) return "red_cannot_be_proposed";
+  }
+  const last = [...entries]
+    .reverse()
+    .find(
+      (e) =>
+        e.type === "decision" &&
+        e.reportId === report.id &&
+        e.reportCreatedAt === report.createdAt,
+    );
+  const expected = last?.to ?? "awaiting_human";
+  if (d.from !== expected) return "out_of_order";
+  return null;
 }
 
 async function post(path: string, body: unknown): Promise<boolean> {

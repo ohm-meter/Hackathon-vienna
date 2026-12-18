@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  AuditRejected,
   appendAudit,
   auditPath,
   readAudit,
@@ -41,7 +42,7 @@ describe("audit log", () => {
     expect(b).toMatchObject({ seq: 2, prev: a.hash });
     const { entries, verify } = await readAudit(root);
     expect(entries).toHaveLength(2);
-    expect(verify).toEqual({ ok: true, count: 2 });
+    expect(verify).toMatchObject({ ok: true, count: 2 });
   });
 
   it("an empty or missing log verifies as intact with 0 entries", async () => {
@@ -83,7 +84,7 @@ describe("audit log", () => {
       ),
     );
     const { entries, verify } = await readAudit(root);
-    expect(verify).toEqual({ ok: true, count: 25 });
+    expect(verify).toMatchObject({ ok: true, count: 25 });
     expect(entries.map((e) => e.seq)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
   });
 
@@ -94,6 +95,57 @@ describe("audit log", () => {
     const { verify } = await readAudit(root);
     expect(verify).toMatchObject({ ok: false, brokenLine: 2, count: 1 });
   });
+
+  it("returns the last hash as an anchor; tail deletion is only caught against it", async () => {
+    await appendAudit(root, decision("held"), fixed);
+    const b = await appendAudit(root, decision("held"), fixed);
+    const { verify } = await readAudit(root);
+    expect(verify).toEqual({ ok: true, count: 2, lastHash: b.hash });
+    const l = (await lines()).filter((x) => x);
+    const cut = verifyAuditLines([l[0]!]);
+    expect(cut.ok).toBe(true); // the chain alone cannot see a cut-off end …
+    expect(cut.ok && cut.lastHash).not.toBe(b.hash); // … the noted anchor can
+  });
+
+  it("repairs a missing trailing newline instead of gluing two entries", async () => {
+    await appendAudit(root, decision("held"), fixed);
+    const text = await readFile(auditPath(root), "utf8");
+    await writeFile(auditPath(root), text.replace(/\n$/, ""));
+    await appendAudit(root, decision("held"), fixed);
+    expect((await readAudit(root)).verify).toMatchObject({ ok: true, count: 2 });
+  });
+
+  it("refuses a symlinked audit file", async () => {
+    const { symlink } = await import("node:fs/promises");
+    await mkdir(join(root, "audit"));
+    await writeFile(join(root, "other.txt"), "");
+    await symlink(join(root, "other.txt"), auditPath(root));
+    await expect(appendAudit(root, decision("held"))).rejects.toThrow();
+    expect(await readFile(join(root, "other.txt"), "utf8")).toBe("");
+  });
+
+  it("a precondition refuses under the lock and writes nothing", async () => {
+    await appendAudit(root, decision("held"), fixed);
+    await expect(
+      appendAudit(root, decision("held"), fixed, () => "out_of_order"),
+    ).rejects.toBeInstanceOf(AuditRejected);
+    expect((await readAudit(root)).verify).toMatchObject({ ok: true, count: 1 });
+  });
+
+  it("takes over a lock only when its process is gone, never a live one", async () => {
+    await mkdir(join(root, "audit"));
+    // pid 2^22+ is far above any real pid on macOS/Linux test machines
+    await writeFile(join(root, "audit/.lock"), "4194999:dead");
+    await appendAudit(root, decision("held"), fixed);
+    expect((await readAudit(root)).verify).toMatchObject({ ok: true, count: 1 });
+
+    await writeFile(join(root, "audit/.lock"), `${process.pid}:alive`);
+    const start = Date.now();
+    await expect(appendAudit(root, decision("held"), fixed)).rejects.toThrow(/locked/);
+    expect(Date.now() - start).toBeGreaterThanOrEqual(4900);
+    // the live holder's lock is untouched
+    expect(await readFile(join(root, "audit/.lock"), "utf8")).toBe(`${process.pid}:alive`);
+  }, 10000);
 
   it("refuses a symlinked audit directory", async () => {
     const { symlink } = await import("node:fs/promises");
@@ -119,7 +171,7 @@ describe("orchestrator writes a run event", () => {
     expect(result.auditError).toBeUndefined();
 
     const { entries, verify } = await readAudit(root);
-    expect(verify).toEqual({ ok: true, count: 1 });
+    expect(verify).toMatchObject({ ok: true, count: 1 });
     const run = entries[0]!;
     expect(run.type).toBe("run");
     if (run.type !== "run") return;

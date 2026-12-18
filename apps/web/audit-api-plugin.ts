@@ -3,7 +3,8 @@ import type { ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { Connect, Plugin } from "vite";
 // Relative import on purpose: bundled into the Vite config (node built-ins only).
-import { appendAudit, readAudit } from "../../packages/agent/src/audit";
+import { AuditRejected, appendAudit, readAudit } from "../../packages/agent/src/audit";
+import { decisionPrecondition } from "./src/lib/audit-client";
 import { parseDecisionRequest, parseExportRequest } from "./src/lib/audit-client";
 import { localReadRequest, sameOriginRequest } from "./src/lib/inbox-upload";
 
@@ -66,6 +67,7 @@ export function auditApiPlugin(repoRoot: string): Plugin {
     sourceFile: string;
     createdAt: string;
     verdict: "propose_pay" | "hold" | "unverifiable";
+    checks: { id: string; status: string }[];
   };
   const VERDICTS = new Set(["propose_pay", "hold", "unverifiable"]);
 
@@ -85,7 +87,8 @@ export function auditApiPlugin(repoRoot: string): Plugin {
           typeof r.sourceFile === "string" &&
           typeof r.createdAt === "string" &&
           typeof r.verdict === "string" &&
-          VERDICTS.has(r.verdict)
+          VERDICTS.has(r.verdict) &&
+          Array.isArray(r.checks)
         ) {
           return r as StoredReport;
         }
@@ -139,16 +142,23 @@ export function auditApiPlugin(repoRoot: string): Plugin {
         if (report.createdAt !== d.reportCreatedAt) {
           return reply(res, 409, { ok: false, reason: "stale_report" });
         }
-        const entry = await appendAudit(repoRoot, {
-          type: "decision",
-          reportId: report.id,
-          file: report.sourceFile,
-          reportCreatedAt: report.createdAt,
-          verdict: report.verdict,
-          from: d.from,
-          to: d.to,
-          reviewer: d.reviewer,
-        });
+        // Checked under the audit lock: red invoices cannot be proposed, and
+        // `from` must be the last logged status of this exact report.
+        const entry = await appendAudit(
+          repoRoot,
+          {
+            type: "decision",
+            reportId: report.id,
+            file: report.sourceFile,
+            reportCreatedAt: report.createdAt,
+            verdict: report.verdict,
+            from: d.from,
+            to: d.to,
+            reviewer: d.reviewer,
+          },
+          undefined,
+          (entries) => decisionPrecondition(d, report, entries),
+        );
         return reply(res, 201, { ok: true, seq: entry.seq });
       }
       if (path === "/api/audit/export") {
@@ -157,7 +167,8 @@ export function auditApiPlugin(repoRoot: string): Plugin {
         const entry = await appendAudit(repoRoot, { type: "export", ...e });
         return reply(res, 201, { ok: true, seq: entry.seq });
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof AuditRejected) return reply(res, 409, { ok: false, reason: err.reason });
       return reply(res, 500, { ok: false, reason: "write_failed" });
     }
     return reply(res, 404, { ok: false, reason: "not_found" });

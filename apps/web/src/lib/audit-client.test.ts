@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cleanReviewer, parseDecisionRequest, parseExportRequest } from "./audit-client";
+import {
+  cleanReviewer,
+  decisionPrecondition,
+  parseDecisionRequest,
+  parseExportRequest,
+  type DecisionRequest,
+} from "./audit-client";
 import { localReadRequest } from "./inbox-upload";
 
 const ok = {
@@ -53,5 +59,43 @@ describe("localReadRequest", () => {
     expect(localReadRequest({ host: "attacker.example:5173" })).toBe(false);
     expect(localReadRequest({ host: "localhost:5173", secFetchSite: "cross-site" })).toBe(false);
     expect(localReadRequest({})).toBe(false);
+  });
+});
+
+describe("decisionPrecondition (server, under the audit lock)", () => {
+  const report = {
+    id: "rep-a",
+    createdAt: "t1",
+    checks: [{ id: "iban-text-vs-xml", status: "fail" }],
+  };
+  const orange = { ...report, checks: [{ id: "vatid-text-vs-xml", status: "fail" }] };
+  const req = (from: DecisionRequest["from"], to: DecisionRequest["to"]): DecisionRequest => ({
+    reportId: "rep-a", reportCreatedAt: "t1", from, to, reviewer: "",
+  });
+  const logged = (to: string, createdAt = "t1") => ({
+    type: "decision", reportId: "rep-a", reportCreatedAt: createdAt, to,
+  });
+
+  it("refuses proposing a locked-red invoice, allows orange", () => {
+    expect(decisionPrecondition(req("awaiting_human", "proposed"), report, [])).toBe(
+      "red_cannot_be_proposed",
+    );
+    expect(decisionPrecondition(req("awaiting_human", "proposed"), orange, [])).toBeNull();
+    expect(decisionPrecondition(req("awaiting_human", "held"), report, [])).toBeNull();
+  });
+
+  it("refuses no-op and out-of-order transitions", () => {
+    expect(decisionPrecondition(req("held", "held"), report, [])).toBe("no_change");
+    expect(decisionPrecondition(req("held", "proposed"), orange, [])).toBe("out_of_order");
+    expect(decisionPrecondition(req("held", "proposed"), orange, [logged("held")])).toBeNull();
+    expect(
+      decisionPrecondition(req("awaiting_human", "held"), orange, [logged("held")]),
+    ).toBe("out_of_order");
+  });
+
+  it("decisions on an older version of the report do not count", () => {
+    expect(
+      decisionPrecondition(req("awaiting_human", "held"), orange, [logged("held", "t0")]),
+    ).toBeNull();
   });
 });
