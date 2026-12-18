@@ -9,6 +9,7 @@ import {
   type HumanAction,
 } from "../lib/human-status";
 import { checkReason } from "../lib/check-reasons";
+import { useState } from "react";
 import { IbanDiff } from "./IbanDiff";
 import type { OrangeSettings } from "../lib/orange-settings";
 
@@ -82,9 +83,41 @@ export function HitlPanel({
         </button>
       </div>
       <p className="disclaimer">Kein Versand, keine Zahlung — nur Vorschlag.</p>
+      <p className="shortcut-hint">Tasten: j/k nächste/vorige · p vorschlagen · h anhalten</p>
+      {tone === "red" ? (
+        <p className="callback-hint" data-testid="callback-hint">
+          Lieferant unter bekannter Nummer zurückrufen, nicht die Nummer auf der Rechnung.
+        </p>
+      ) : null}
       {report.draftSupplierMessage ? (
-        <pre className="draft">{report.draftSupplierMessage}</pre>
+        <>
+          <pre className="draft">{report.draftSupplierMessage}</pre>
+          <CopyDraft text={report.draftSupplierMessage} />
+        </>
       ) : null}
     </aside>
+  );
+}
+
+/** Copies the draft to the clipboard. Nothing is sent. */
+function CopyDraft({ text }: { text: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  return (
+    <button
+      type="button"
+      className="btn-secondary copy-draft"
+      data-testid="copy-draft"
+      onClick={() => {
+        navigator.clipboard
+          .writeText(text)
+          .then(() => setState("copied"), () => setState("failed"));
+      }}
+    >
+      {state === "copied"
+        ? "Kopiert — nicht gesendet"
+        : state === "failed"
+          ? "Kopieren nicht möglich — Text markieren"
+          : "Entwurf kopieren (wird nicht gesendet)"}
+    </button>
   );
 }

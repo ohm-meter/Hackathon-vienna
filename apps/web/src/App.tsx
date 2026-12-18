@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Workbench } from "./components/Workbench";
 import {
   applyDecisions,
@@ -17,6 +17,7 @@ import {
 } from "./lib/orange-settings";
 import { keepSelection, nextLoadState, POLL_MS, type LoadState } from "./lib/live-refresh";
 import { fetchLiveOutbox, outboxFailMessage } from "./lib/outbox-reports";
+import { shortcutFor, stepSelection } from "./lib/shortcuts";
 
 export function App() {
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
@@ -84,6 +85,33 @@ export function App() {
     if (!base) return;
     setDecisions((prev) => recordDecision(prev, base, nextHumanStatus(action), new Date()));
   }
+
+  // RR-18: j/k/p/h on the review desk.
+  const decideRef = useRef(decide);
+  decideRef.current = decide;
+  const idsKey = reports.map((r) => r.id).join("|");
+  useEffect(() => {
+    const ids = idsKey ? idsKey.split("|") : [];
+    const onKey = (e: KeyboardEvent) => {
+      const action = shortcutFor({
+        key: e.key,
+        altKey: e.altKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        repeat: e.repeat,
+        target: e.target as HTMLElement | null,
+      });
+      if (!action || ids.length === 0) return;
+      e.preventDefault();
+      if (action === "next" || action === "prev") {
+        setSelectedId((cur) => stepSelection(ids, cur, action === "next" ? 1 : -1));
+      } else {
+        decideRef.current(action);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [idsKey]);
 
   function exportDecisions() {
     const csv = decisionsCsv(bases, decisions);

@@ -679,3 +679,22 @@ button {
   border-radius: 3px;
   padding: 0 1px;
 }
+
+/* RR-18 */
+.shortcut-hint {
+  font-size: 0.7rem;
+  opacity: 0.6;
+  margin: 0.3rem 0;
+}
+.callback-hint {
+  margin: 0.6rem 0;
+  padding: 0.5rem 0.65rem;
+  border-left: 3px solid #ff5c5c;
+  background: rgba(255, 92, 92, 0.12);
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+.copy-draft {
+  width: 100%;
+  margin-top: 0.4rem;
+}
