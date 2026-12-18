@@ -1,6 +1,7 @@
 import sampleHold from "../../../fixtures/reports/sample-hold.json";
 import { parseInspectionReport, type InspectionReport } from "@rr/shared";
 import { useMemo, useState } from "react";
+import { Lupe } from "./components/Lupe";
 
 export function App() {
   const report = useMemo(
@@ -18,15 +19,7 @@ export function App() {
       </header>
 
       <main className="layout">
-        <section className="lupe" aria-label="Lupe">
-          <div className="lupe-glass">
-            <p className="layer-label">Sichtbar (Text)</p>
-            <p className="iban visual">{report.layers.visual?.iban ?? "—"}</p>
-            <p className="layer-label">Maschine (XML)</p>
-            <p className="iban xml">{report.layers.xml?.iban ?? "—"}</p>
-          </div>
-          <p className="hint">Lupe-PDF-Render folgt (Oliver). Fixture aktiv.</p>
-        </section>
+        <Lupe report={report} />
 
         <aside className="panel">
           <h1>Prüfung</h1>
