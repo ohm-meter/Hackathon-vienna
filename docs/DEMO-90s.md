@@ -2,10 +2,7 @@
 
 Sprechtext für die Bühne. Orange liegt auf `main` (Prüfstufe sichtbar). In den 90 Sekunden die Stufe nicht umstellen: USt-Id und Lieferant bleiben Orange, die IBAN-Zeilen bleiben „Immer rot“.
 
-Zwei Wege zur Übersicht „2 vorschlagen, 1 hold“:
-
-1. **UI-Demo (schnell):** `pnpm dev:web` — die App lädt `fixtures/reports/sample-propose.json`, `sample-propose-b.json`, `sample-hold.json` (Engine-Wahrheit). Hold ist vorausgewählt; Lupe + HITL bleiben am Hold.
-2. **Live-Orchestrator:** Inbox leeren, dann die drei PDFs legen und `pnpm agent:run` → `outbox/reports/` + `summary.json`.
+**Live-Pfad (RR-9):** `pnpm dev:web` liest `outbox/reports/` (`rep-*.json` + `summary.json`). Ohne gültigen Lauf zeigt die Oberfläche keinen Fake-Erfolg.
 
 ## Vorbereitung (Live-Pfad)
 
@@ -22,13 +19,15 @@ pnpm agent:run
 pnpm dev:web
 ```
 
+Erwartung nach dem Lauf: 2× `propose_pay`, 1× `hold`. Hold `INV-2026-0099`: sichtbar `DE89370400440532013000`, XML `DE12500105170648489890`.
+
 ## Sprechtext
 
 **0:00–0:12**  
 „Andere vergleichen PDF und XML. Wir legen die Rechnung unter die Lupe. Der Orchestrator arbeitet die Inbox allein ab. Der Mensch entscheidet. Gezahlt wird nie.“
 
 **0:12–0:22**  
-Die drei Dateien in die Inbox legen (oder auf die bereits geladene Demo-Übersicht zeigen). Nichts weiter erklären.
+Die drei Dateien in die Inbox legen (oder auf die bereits geladene Live-Outbox-Übersicht zeigen). Nichts weiter erklären.
 
 **0:22–0:40**  
 Auf die Übersicht zeigen.  
@@ -45,3 +44,13 @@ Auf „Zur Zahlung vorschlagen“ klicken. Den Hinweis zeigen: kein Versand, kei
 Stopp. Nicht den Lieferanten-Entwurf absenden.
 
 Pitch-Satz: siehe PLAN.md.
+
+## Probelauf-Protokoll (RR-9)
+
+Stand: Live-Outbox nach `pnpm agent:run` mit den drei Fixture-PDFs; UI über `pnpm dev:web`.
+
+| Marke | Sichtbar |
+|-------|----------|
+| **0:22** | Live-Outbox-Meta (3 Dateien) und Übersicht: 2× Vorschlagen (grün), 1× Anhalten (rot); Hold `INV-2026-0099` vorausgewählt. |
+| **0:40** | Lupe am Hold: sichtbar `DE89370400440532013000`, XML `DE12500105170648489890`, Flag „Abweichung“; HITL-Status „Wartet auf Mensch“. |
+| **1:12** | Nach Klick „Zur Zahlung vorschlagen“: Status „Zur Zahlung vorgeschlagen“; Disclaimer „Kein Versand, keine Zahlung“; Lieferanten-Entwurf bleibt Text, nichts gesendet. |
