@@ -28,7 +28,7 @@ export type AuditEntryView =
   | { type: "export"; seq: number; at: string; rows: number; reviewer: string };
 
 export type AuditVerifyView =
-  | { ok: true; count: number }
+  | { ok: true; count: number; lastHash?: string }
   | { ok: false; count: number; brokenLine: number; reason: string };
 
 export type AuditPayload = { entries: AuditEntryView[]; verify: AuditVerifyView };
@@ -55,7 +55,7 @@ export function parseAuditPayload(body: unknown): AuditPayload | null {
   const v = b.verify as Record<string, unknown> | undefined;
   if (!v || typeof v.ok !== "boolean" || typeof v.count !== "number") return null;
   const verify: AuditVerifyView = v.ok
-    ? { ok: true, count: v.count }
+    ? { ok: true, count: v.count, ...(isStr(v.lastHash) ? { lastHash: v.lastHash } : {}) }
     : {
         ok: false,
         count: v.count,
@@ -174,7 +174,9 @@ export function auditBanner(payload: AuditPayload | null, error?: string): Banne
       text:
         v.count === 0
           ? "Noch keine Einträge."
-          : `Kette intakt (${v.count} ${v.count === 1 ? "Eintrag" : "Einträge"}).`,
+          : `Kette intakt bis Eintrag #${v.count}` +
+            (v.lastHash ? ` · Anker ${v.lastHash.slice(0, 12)}…` : "") +
+            " — Anker notieren: nur damit fällt später ein gekürztes Ende auf.",
     };
   }
   return {

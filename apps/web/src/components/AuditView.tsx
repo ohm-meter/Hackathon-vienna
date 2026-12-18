@@ -40,7 +40,8 @@ export function AuditView() {
       </div>
       <p className="hint">
         Nur anhängen, nie umschreiben. Jede Zeile enthält den Hash der vorigen — eine
-        geänderte oder gelöschte Zeile bricht die Kette. Prüfen im Terminal:{" "}
+        geänderte, gelöschte oder vertauschte Zeile bricht die Kette; ein gekürztes Ende
+        zeigt nur der Vergleich mit einem notierten Anker. Prüfen im Terminal:{" "}
         <code>pnpm auditlog:verify</code>. Namen sind selbst eingetragen (kein Login).
       </p>
       {rows.length === 0 ? null : (

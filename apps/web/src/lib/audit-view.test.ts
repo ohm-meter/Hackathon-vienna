@@ -44,7 +44,14 @@ describe("audit view", () => {
   });
 
   it("banner: intact, broken, and never 'intact' without a server check", () => {
-    expect(auditBanner(parseAuditPayload(payload)).text).toBe("Kette intakt (3 Einträge).");
+    expect(auditBanner(parseAuditPayload(payload)).text).toBe(
+      "Kette intakt bis Eintrag #3 — Anker notieren: nur damit fällt später ein gekürztes Ende auf.",
+    );
+    const anchored = parseAuditPayload({
+      ...payload,
+      verify: { ok: true, count: 3, lastHash: "abcdef0123456789ffff" },
+    });
+    expect(auditBanner(anchored).text).toContain("Anker abcdef012345…");
     const broken = parseAuditPayload({
       ...payload,
       verify: { ok: false, count: 1, brokenLine: 2, reason: "Inhalt wurde verändert" },
