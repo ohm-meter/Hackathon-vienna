@@ -8,6 +8,7 @@ import {
   VERDICT_LABEL,
   type HumanAction,
 } from "../lib/human-status";
+import { checkReason } from "../lib/check-reasons";
 import type { OrangeSettings } from "../lib/orange-settings";
 
 const CHECK_LABEL: Record<InspectionReport["checks"][number]["status"], string> = {
@@ -49,8 +50,12 @@ export function HitlPanel({
         {report.checks.map((check) => (
           <li key={check.id} className={`check ${check.status}`}>
             <span className="check-status">{CHECK_LABEL[check.status]}</span>
-            <strong>{check.id}</strong>
-            <span className="evidence">{check.evidence}</span>
+            <span className="check-reason" data-testid={`reason-${check.id}`}>
+              {checkReason(check, report)}
+            </span>
+            <span className="evidence">
+              <code>{check.id}</code> · {check.evidence}
+            </span>
           </li>
         ))}
       </ul>
