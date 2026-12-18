@@ -41,20 +41,43 @@ info "pnpm install …"
 pnpm install
 ok "Abhängigkeiten bereit"
 
-# --- 3. Kein paralleler Watch/Run (sonst Race auf outbox/reports) ---
-# Jury-One-Shot: fail-closed statt konkurrierender Schreibzugriffe.
-conflict_lines="$(
+# --- 3. Exklusivität (Repo-Lock + Orchestrator nur in diesem Checkout) ---
+# flock: zwei parallele ./scripts/demo.sh können nicht beide Inbox/Outbox schreiben.
+# Prozess-Scan: matcht watch-cli/meta auch als node …/tsx/dist/cli.mjs … (ohne "tsx "-Prefix),
+# und nur wenn /proc/<pid>/cwd unter diesem ROOT liegt.
+if ! command -v flock >/dev/null 2>&1; then
+  die "flock fehlt (Paket util-linux). Ohne Lock kein sicherer Jury-Demo-Lauf."
+fi
+
+LOCKFILE="$ROOT/.demo.lock"
+exec 9>"$LOCKFILE"
+if ! flock -n 9; then
+  die "Demo läuft bereits in diesem Repo (.demo.lock).
+  Anderes Terminal: Ctrl+C, dann erneut: ./scripts/demo.sh"
+fi
+ok "Demo-Lock gehalten (.demo.lock)"
+
+conflict_lines=""
+while read -r pid args; do
+  [[ -z "${pid:-}" ]] && continue
+  [[ "$pid" == "$$" ]] && continue
+  cwd="$(readlink -f "/proc/$pid/cwd" 2>/dev/null || true)"
+  if [[ -n "$cwd" && ( "$cwd" == "$ROOT" || "$cwd" == "$ROOT"/* ) ]]; then
+    conflict_lines+="${pid} ${args}"$'\n'
+  fi
+done < <(
   ps -eo pid=,args= 2>/dev/null | grep -E \
-    -- '[t]sx[[:space:]].*(watch-cli\.ts|src/meta\.ts)|[p]npm[[:space:]].*agent:(watch|run)' \
+    -- '[w]atch-cli\.ts|[s]rc/meta\.ts|[a]gent:watch|[a]gent:run' \
     || true
-)"
+)
+
 if [[ -n "$conflict_lines" ]]; then
-  echo "$conflict_lines" >&2
-  die "Orchestrator läuft bereits (agent:watch oder agent:run).
+  printf '%s' "$conflict_lines" >&2
+  die "Orchestrator läuft bereits in diesem Repo (agent:watch oder agent:run).
   Bitte im anderen Terminal stoppen (Ctrl+C), dann erneut: ./scripts/demo.sh
   Parallelbetrieb würde Inbox/Outbox überschreiben und die Ampel verfälschen."
 fi
-ok "Kein paralleler agent:watch / agent:run"
+ok "Kein paralleler Orchestrator in diesem Checkout"
 
 # --- 4. Inbox: nur die drei Demo-PDFs (keine Soft-Fixtures) ---
 DEMO_PDFS=(
