@@ -639,3 +639,43 @@ button {
   font-size: 0.7rem;
   opacity: 0.8;
 }
+
+/* RR-17 */
+.iban-diff {
+  margin: 0.6rem 0;
+  padding: 0.6rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(16, 22, 20, 0.55);
+  border: 1px solid rgba(255, 92, 92, 0.45);
+}
+.iban-diff-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+}
+.iban-diff-row {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.iban-diff-label {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+.iban-diff-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+}
+.iban-group {
+  margin-right: 0.5em;
+}
+.iban-char-diff {
+  background: #ff5c5c;
+  color: #fff;
+  border-radius: 3px;
+  padding: 0 1px;
+}

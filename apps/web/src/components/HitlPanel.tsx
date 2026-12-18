@@ -9,6 +9,7 @@ import {
   type HumanAction,
 } from "../lib/human-status";
 import { checkReason } from "../lib/check-reasons";
+import { IbanDiff } from "./IbanDiff";
 import type { OrangeSettings } from "../lib/orange-settings";
 
 const CHECK_LABEL: Record<InspectionReport["checks"][number]["status"], string> = {
@@ -46,6 +47,7 @@ export function HitlPanel({
       <p className="status" data-testid="human-status" data-value={report.humanStatus}>
         {HUMAN_STATUS_LABEL[report.humanStatus]}
       </p>
+      <IbanDiff report={report} />
       <ul className="checks">
         {report.checks.map((check) => (
           <li key={check.id} className={`check ${check.status}`}>
