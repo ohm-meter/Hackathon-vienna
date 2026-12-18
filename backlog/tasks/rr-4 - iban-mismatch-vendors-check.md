@@ -2,10 +2,13 @@
 id: RR-4
 title: iban-mismatch + vendors check
 status: To Do
-assignee: []
+assignee:
+  - '@balazs'
 created_date: '2026-12-18T12:04:58Z'
+updated_date: '2026-12-18T12:14:56Z'
 labels: []
-dependencies: []
+dependencies:
+  - RR-3
 ordinal: 4000
 ---
 
