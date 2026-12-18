@@ -38,6 +38,7 @@ Submit: https://cursoraustria.com/submit
 | [TOOLS.md](TOOLS.md) | Versionen & Sync-Check |
 | [AGENTS.md](AGENTS.md) | Agent-Regeln |
 | [docs/ENGINE.md](docs/ENGINE.md) | Engine-API, Checks, Urteilsregeln |
+| [docs/prueftisch-design.md](docs/prueftisch-design.md) | Farben und Schrift am Prüftisch |
 
 ```bash
 pnpm check
