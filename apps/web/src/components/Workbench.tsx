@@ -15,9 +15,12 @@ export function Workbench({
   onSelect,
   onDecide,
   onSettings,
+  onExport,
   queueLabel = "Auf dem Tisch",
   meta,
   notice,
+  nav,
+  reviewer,
 }: {
   reports: InspectionReport[];
   selected: InspectionReport | undefined;
@@ -26,9 +29,14 @@ export function Workbench({
   onSelect: (id: string) => void;
   onDecide: (action: HumanAction) => void;
   onSettings: (next: OrangeSettings) => void;
+  onExport?: () => void;
   queueLabel?: string;
   meta?: string;
   notice?: ReactNode;
+  /** Header controls (view switch, reviewer name). */
+  nav?: ReactNode;
+  /** Reviewer name shown with the decision buttons (audit log). */
+  reviewer?: string;
 }) {
   return (
     <div className="app">
@@ -37,6 +45,7 @@ export function Workbench({
           <p className="brand-name">Rechnung-Röntgen</p>
           <p className="tagline">Fassungen vergleichen. Mensch entscheidet.</p>
         </div>
+        {nav ? <div className="topbar-nav">{nav}</div> : null}
         {meta ? (
           <p className="outbox-meta" data-testid="outbox-meta">
             {meta}
@@ -80,6 +89,16 @@ export function Workbench({
               })}
             </ul>
           </nav>
+          {onExport && reports.length > 0 ? (
+            <button
+              type="button"
+              className="btn-secondary export-decisions"
+              data-testid="export-decisions"
+              onClick={onExport}
+            >
+              Entscheidungen exportieren (CSV)
+            </button>
+          ) : null}
           <details className="settings-drawer">
             <summary>Prüfstufe</summary>
             <OrangeSettingsPanel value={settings} onChange={onSettings} />
@@ -88,7 +107,12 @@ export function Workbench({
         {selected && selectedBase ? (
           <main className="stage">
             <Lupe report={selectedBase} />
-            <HitlPanel report={selected} settings={settings} onDecide={onDecide} />
+            <HitlPanel
+              report={selected}
+              settings={settings}
+              onDecide={onDecide}
+              reviewer={reviewer}
+            />
           </main>
         ) : (
           <p className="hint empty-stage">Kein Bericht auf dem Tisch.</p>

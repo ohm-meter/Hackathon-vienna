@@ -20,6 +20,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
+import { appendAudit, fileSha256, type RunFile } from "./audit.js";
 import {
   extractInvoice,
   inspectLayers,
@@ -55,6 +56,8 @@ export type ProcessResult = {
   summary: Summary;
   /** Inbox file names moved into ablage/ or pruefung/ during this run. */
   movedFromInbox: string[];
+  /** Set when the audit log could not be written (the run itself stands). */
+  auditError?: string;
 };
 
 const MAX_EVIDENCE = 300;
@@ -86,9 +89,12 @@ export async function processInbox(opts: ProcessOptions): Promise<ProcessResult>
   const usedIds = new Set<string>();
   const reports: InspectionReport[] = [];
   const movedFromInbox: string[] = [];
+  const auditFiles: RunFile[] = [];
   for (const file of files) {
     const id = uniqueId(reportId(file), usedIds);
     const createdAt = now().toISOString();
+    // RR-20: fingerprint before the file is filed away.
+    const sha256 = await fileSha256(join(inboxDir, file)).catch(() => "unreadable");
     let report: InspectionReport;
     try {
       report = await inspectFile({
@@ -109,6 +115,14 @@ export async function processInbox(opts: ProcessOptions): Promise<ProcessResult>
       report = parseInspectionReport({ ...report, sourceFile: filed });
     }
     reports.push(report);
+    auditFiles.push({
+      file,
+      ...(filed ? { filedAs: filed } : {}),
+      sha256,
+      reportId: id,
+      verdict: report.verdict,
+      checks: report.checks.map((c) => ({ id: c.id, status: c.status })),
+    });
     // Write errors stay fatal: a report that is not on disk is not published.
     await writeJsonAtomic(join(outDir, `${id}.json`), report);
     // Kept after the live batch is replaced, so a later visit can still open it.
@@ -127,7 +141,25 @@ export async function processInbox(opts: ProcessOptions): Promise<ProcessResult>
   };
   // summary.json last: when it is there, the batch is complete.
   await writeJsonAtomic(join(outDir, "summary.json"), summary);
-  return { reports, summary, movedFromInbox };
+
+  // RR-20: one run event in the audit log. A failure is reported, but the
+  // finished run stands (its reports are already on disk).
+  let auditError: string | undefined;
+  try {
+    await appendAudit(
+      opts.root,
+      {
+        type: "run",
+        generatedAt: summary.generatedAt,
+        files: auditFiles,
+        ...(vendorsError ? { vendorsError } : {}),
+      },
+      now,
+    );
+  } catch (err) {
+    auditError = `audit_failed: ${errMsg(err)}`;
+  }
+  return { reports, summary, movedFromInbox, ...(auditError ? { auditError } : {}) };
 }
 
 async function inspectFile(a: {
