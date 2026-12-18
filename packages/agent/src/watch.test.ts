@@ -20,9 +20,10 @@ vi.mock("./orchestrator.js", async (importOriginal) => {
       stats.runs++;
       stats.maxActive = Math.max(stats.maxActive, stats.active);
       try {
-        // Slow enough that events can arrive mid-run.
+        const result = await real.processInbox(...args);
+        // Stay "in flight" so a drop during the run can require a follow-up.
         await new Promise((r) => setTimeout(r, 60));
-        return await real.processInbox(...args);
+        return result;
       } finally {
         stats.active--;
       }
@@ -79,20 +80,17 @@ const reportFiles = async () =>
   (await readdir(join(root, "outbox/reports"))).filter((n) => n.startsWith("rep-"));
 
 describe("watchInbox", () => {
-  it("runs once at start, then on added and removed PDFs", async () => {
+  it("runs once at start, then files each new PDF on its own", async () => {
     await writeFile(join(root, "inbox/a.pdf"), await pdf());
     start();
     await settle();
     expect(last().processed).toBe(1);
+    expect(await readdir(join(root, "ablage"))).toEqual(["a.pdf"]);
 
     await writeFile(join(root, "inbox/b.pdf"), await pdf());
     await settle();
-    expect(last().processed).toBe(2);
-    expect(await reportFiles()).toHaveLength(2);
-
-    await rm(join(root, "inbox/a.pdf"));
-    await settle();
     expect(last().processed).toBe(1);
+    expect((await readdir(join(root, "ablage"))).sort()).toEqual(["a.pdf", "b.pdf"]);
     expect(await reportFiles()).toEqual(["rep-b.json"]);
   });
 

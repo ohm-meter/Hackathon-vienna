@@ -2,6 +2,8 @@
  * Deterministic Meta-Orchestrator (no LLM).
  * inbox/*.pdf → extractInvoice → inspectLayers → InspectionReport
  * → outbox/reports/<id>.json + summary.json.
+ * Green (propose_pay) is filed into ablage/. Hold and unverifiable go to
+ * pruefung/. Nothing is sent or paid. Unverifiable is not filed as green.
  *
  * The agent only proposes: every report is awaiting_human, nothing is sent
  * or paid. One unreadable file never stops the run; it becomes an
@@ -48,7 +50,12 @@ export type ProcessOptions = {
   now?: () => Date;
 };
 
-export type ProcessResult = { reports: InspectionReport[]; summary: Summary };
+export type ProcessResult = {
+  reports: InspectionReport[];
+  summary: Summary;
+  /** Inbox file names moved into ablage/ or pruefung/ during this run. */
+  movedFromInbox: string[];
+};
 
 const MAX_EVIDENCE = 300;
 /** P0 limit: bigger files are not parsed (memory), they become unverifiable. */
@@ -63,6 +70,8 @@ export async function processInbox(opts: ProcessOptions): Promise<ProcessResult>
   // previous reports stay, instead of an empty "successful" summary.
   const entries = await readdir(inboxDir, { withFileTypes: true });
   await prepareOutDir(opts.root, outDir);
+  await preparePlainDir(join(opts.root, "ablage"));
+  await preparePlainDir(join(opts.root, "pruefung"));
   await clearOldReports(outDir);
 
   const { vendors, vendorsError } = await loadVendors(opts.root);
@@ -74,6 +83,7 @@ export async function processInbox(opts: ProcessOptions): Promise<ProcessResult>
 
   const usedIds = new Set<string>();
   const reports: InspectionReport[] = [];
+  const movedFromInbox: string[] = [];
   for (const file of files) {
     const id = uniqueId(reportId(file), usedIds);
     const createdAt = now().toISOString();
@@ -90,6 +100,11 @@ export async function processInbox(opts: ProcessOptions): Promise<ProcessResult>
     } catch (err) {
       // Anything unexpected for ONE file must not stop the others.
       report = fallbackReport(id, file, createdAt, `inspection_failed: ${errMsg(err)}`);
+    }
+    const filed = await fileInvoice(opts.root, inboxDir, file, report.verdict);
+    if (filed) {
+      movedFromInbox.push(file);
+      report = parseInspectionReport({ ...report, sourceFile: filed });
     }
     reports.push(report);
     // Write errors stay fatal: a report that is not on disk is not published.
@@ -108,7 +123,7 @@ export async function processInbox(opts: ProcessOptions): Promise<ProcessResult>
   };
   // summary.json last: when it is there, the batch is complete.
   await writeJsonAtomic(join(outDir, "summary.json"), summary);
-  return { reports, summary };
+  return { reports, summary, movedFromInbox };
 }
 
 async function inspectFile(a: {
@@ -246,14 +261,58 @@ function fallbackReport(
  */
 async function prepareOutDir(root: string, outDir: string): Promise<void> {
   for (const dir of [join(root, "outbox"), outDir]) {
-    const info = await lstat(dir).catch((err: NodeJS.ErrnoException) => {
-      if (err.code === "ENOENT") return undefined;
+    await preparePlainDir(dir);
+  }
+}
+
+/** A real directory, never a symlink. Created when missing. */
+async function preparePlainDir(dir: string): Promise<void> {
+  const info = await lstat(dir).catch((err: NodeJS.ErrnoException) => {
+    if (err.code === "ENOENT") return undefined;
+    throw err;
+  });
+  if (info?.isSymbolicLink()) {
+    throw new Error(`Refusing to write: ${dir} is a symlink`);
+  }
+  if (!info) await mkdir(dir);
+}
+
+/**
+ * Move one inbox PDF after the verdict. propose_pay → ablage/, everything
+ * else (hold, including orange, and unverifiable) → pruefung/. An existing
+ * file at the destination is left untouched.
+ */
+async function fileInvoice(
+  root: string,
+  inboxDir: string,
+  file: string,
+  verdict: InspectionReport["verdict"],
+): Promise<string | undefined> {
+  const folder = verdict === "propose_pay" ? "ablage" : "pruefung";
+  const dir = join(root, folder);
+  const destName = await uniqueFileName(dir, file);
+  try {
+    await rename(join(inboxDir, file), join(dir, destName));
+  } catch {
+    return undefined;
+  }
+  return `${folder}/${destName}`;
+}
+
+async function uniqueFileName(dir: string, file: string): Promise<string> {
+  const dot = file.toLowerCase().lastIndexOf(".pdf");
+  const stem = dot > 0 ? file.slice(0, dot) : file;
+  const ext = dot > 0 ? file.slice(dot) : ".pdf";
+  let name = file;
+  for (let n = 2; ; n++) {
+    try {
+      await stat(join(dir, name));
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code === "ENOENT") return name;
       throw err;
-    });
-    if (info?.isSymbolicLink()) {
-      throw new Error(`Refusing to write: ${dir} is a symlink`);
     }
-    if (!info) await mkdir(dir);
+    name = `${stem}-${n}${ext}`;
   }
 }
 
