@@ -1,7 +1,15 @@
 import sampleHold from "../../../../fixtures/reports/sample-hold.json";
 import { parseInspectionReport } from "@rr/shared";
 import { describe, expect, it } from "vitest";
-import { HUMAN_STATUS_LABEL, summarize, VERDICT_HINT, VERDICT_LABEL, withHumanDecision } from "./human-status";
+import {
+  ampelTone,
+  HUMAN_STATUS_LABEL,
+  ORANGE_HINT,
+  summarize,
+  VERDICT_HINT,
+  VERDICT_LABEL,
+  withHumanDecision,
+} from "./human-status";
 
 describe("HITL click", () => {
   it("propose changes only humanStatus", () => {
@@ -32,5 +40,24 @@ describe("HITL click", () => {
     expect(VERDICT_HINT.propose_pay).toContain("Grün");
     expect(VERDICT_HINT.hold).toContain("Rot");
     expect(VERDICT_HINT.unverifiable).toContain("Nicht prüfbar");
+    expect(ORANGE_HINT).toContain("Orange");
+  });
+
+  it("keeps an IBAN failure red and marks any other failure orange", () => {
+    const report = parseInspectionReport(sampleHold);
+    expect(ampelTone(report)).toBe("red");
+    const secondLook = {
+      ...report,
+      checks: [
+        {
+          id: "vatid-text-vs-xml",
+          status: "fail" as const,
+          evidence: "Sichtbare USt-Id und XML-USt-Id weichen ab",
+          layer: "visual" as const,
+        },
+      ],
+    };
+    expect(ampelTone(secondLook)).toBe("orange");
+    expect(secondLook.verdict).toBe("hold");
   });
 });

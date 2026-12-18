@@ -3,6 +3,7 @@
   --fg: #e8eef4;
   --accent: #3d9b8f;
   --danger: #e07a5f;
+  --warn: #e39b3b;
   --muted: #8a9aab;
   --panel: #1a222c;
   font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
@@ -75,6 +76,10 @@ body {
 
 .summary-counts li.ampel.hold {
   box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.summary-counts li.ampel.orange {
+  box-shadow: inset 0 0 0 1px var(--warn);
 }
 
 .summary-counts li.ampel.unverifiable {
@@ -242,6 +247,10 @@ button[aria-pressed="true"] {
   color: var(--danger);
   font-weight: 700;
   text-transform: uppercase;
+}
+
+.verdict.tone-orange {
+  color: var(--warn);
 }
 
 .evidence {

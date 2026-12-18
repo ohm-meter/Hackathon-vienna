@@ -1,20 +1,32 @@
 import type { InspectionReport } from "@rr/shared";
-import { HUMAN_STATUS_LABEL, summarize, VERDICT_HINT, VERDICT_LABEL } from "../lib/human-status";
+import {
+  countAmpel,
+  HUMAN_STATUS_LABEL,
+  ORANGE_HINT,
+  ORANGE_LABEL,
+  summarize,
+  VERDICT_HINT,
+  VERDICT_LABEL,
+} from "../lib/human-status";
 
 export function Summary({ reports }: { reports: InspectionReport[] }) {
   const counts = summarize(reports);
+  const ampel = countAmpel(reports);
   return (
     <section className="summary" aria-label="Übersicht" data-testid="summary">
       <h2>Übersicht</h2>
       <ul className="summary-counts">
         <li className="ampel hold" data-testid="count-hold" title={VERDICT_HINT.hold}>
-          <strong>{counts.hold}</strong> {VERDICT_LABEL.hold}
+          <strong>{ampel.red}</strong> {VERDICT_LABEL.hold}
+        </li>
+        <li className="ampel orange" data-testid="count-orange" title={ORANGE_HINT}>
+          <strong>{ampel.orange}</strong> {ORANGE_LABEL}
         </li>
         <li className="ampel propose_pay" data-testid="count-propose" title={VERDICT_HINT.propose_pay}>
-          <strong>{counts.propose_pay}</strong> {VERDICT_LABEL.propose_pay}
+          <strong>{ampel.green}</strong> {VERDICT_LABEL.propose_pay}
         </li>
         <li className="ampel unverifiable" data-testid="count-unverifiable" title={VERDICT_HINT.unverifiable}>
-          <strong>{counts.unverifiable}</strong> {VERDICT_LABEL.unverifiable}
+          <strong>{ampel.gray}</strong> {VERDICT_LABEL.unverifiable}
         </li>
       </ul>
       <p data-testid="human-counts">

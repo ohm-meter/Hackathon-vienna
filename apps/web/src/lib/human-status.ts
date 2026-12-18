@@ -44,6 +44,35 @@ export const VERDICT_HINT: Record<InspectionReport["verdict"], string> = {
   unverifiable: "Grau. Nicht prüfbar. Was wir nicht prüfen, wird nie stillschweigend freigegeben.",
 };
 
+export const ORANGE_LABEL = "Zweite Prüfung";
+export const ORANGE_HINT =
+  "Orange. Kein kritischer IBAN-Fehler. Zweite Prüfung, bevor jemand entscheidet.";
+
+export type AmpelTone = "green" | "orange" | "red" | "gray";
+
+/** IBAN problems stay red. Any other failed check is a second look, not a payment block. */
+const CRITICAL_CHECK_IDS = new Set([
+  "iban-text-vs-xml",
+  "iban-mod97",
+  "iban-unique-visual",
+  "iban-unique-xml",
+]);
+
+export function ampelTone(report: Pick<InspectionReport, "verdict" | "checks">): AmpelTone {
+  if (report.verdict === "propose_pay") return "green";
+  if (report.verdict === "unverifiable") return "gray";
+  const failed = report.checks.filter((check) => check.status === "fail");
+  const critical = failed.some((check) => CRITICAL_CHECK_IDS.has(check.id));
+  if (failed.length > 0 && !critical) return "orange";
+  return "red";
+}
+
+export function countAmpel(reports: Pick<InspectionReport, "verdict" | "checks">[]): Record<AmpelTone, number> {
+  const counts: Record<AmpelTone, number> = { green: 0, orange: 0, red: 0, gray: 0 };
+  for (const report of reports) counts[ampelTone(report)] += 1;
+  return counts;
+}
+
 /** The only HITL transition. It cannot change the code verdict. */
 export function nextHumanStatus(action: HumanAction): InspectionReport["humanStatus"] {
   return action === "propose" ? "proposed" : "held";
