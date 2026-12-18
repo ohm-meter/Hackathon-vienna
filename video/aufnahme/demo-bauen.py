@@ -4,18 +4,18 @@ import subprocess
 from pathlib import Path
 
 STIMME = "Petra (Premium)"
+INTRO_STIMME = "Samantha"
 TEMPO = "138"
 PAUSE = 0.9
 
 INTRO = (
     "intro",
-    "Zuerst, was wir machen. Rechnung-Röntgen prüft PDF-Rechnungen. "
-    "Eine TypeScript-Engine liest die Rechnungsdaten aus und schreibt einen Bericht. "
-    "Der Orchestrator arbeitet die Inbox ab. Die Weboberfläche legt dir die Befunde zur Prüfung vor. "
-    "Verglichen wird, was du auf der Rechnung siehst, mit dem eingebetteten XML. "
-    "Dabei suchen wir nach abweichenden IBANs. "
-    "Die Ampel sagt: vorschlagen, zweite Prüfung oder anhalten. Du entscheidest. "
-    "Gezahlt und versendet wird nie. Alles hier sind erfundene Belege.",
+    "First, what we do. Rechnung-Röntgen inspects invoice PDFs, compares their embedded and visible content, and checks for IBAN mismatches. "
+    "A TypeScript engine extracts the invoice data and produces a report. "
+    "An orchestrator processes the inbox. "
+    "A web interface presents the findings for a person to review. "
+    "The light says propose, second review, or hold. You decide. "
+    "Nothing is paid and nothing is sent. Every invoice here is made up.",
 )
 OUTRO = (
     "outro",
@@ -95,10 +95,10 @@ stimme_ordner = wurzel / "assets" / "stimme"
 stimme_ordner.mkdir(parents=True, exist_ok=True)
 
 
-def clip(name, text):
+def clip(name, text, stimme=STIMME):
     aiff = stimme_ordner / f"{name}.aiff"
     wav = stimme_ordner / f"{name}.wav"
-    subprocess.run(["say", "-v", STIMME, "-r", TEMPO, "-o", str(aiff), text], check=True)
+    subprocess.run(["say", "-v", stimme, "-r", TEMPO, "-o", str(aiff), text], check=True)
     subprocess.run(
         ["ffmpeg", "-loglevel", "error", "-y", "-i", str(aiff), "-ac", "1", "-ar", "48000", str(wav)],
         check=True,
@@ -111,7 +111,7 @@ def clip(name, text):
     return dauer
 
 
-intro_spruch_dauer = clip(*INTRO)
+intro_spruch_dauer = clip(*INTRO, stimme=INTRO_STIMME)
 outro_spruch_dauer = clip(*OUTRO)
 INTRO_DAUER = round(intro_spruch_dauer + PAUSE, 2)
 OUTRO_DAUER = round(max(outro_spruch_dauer + PAUSE, 6.0), 2)
@@ -186,8 +186,8 @@ html = f'''<!doctype html>
     <div id="root" data-composition-id="main" data-start="0" data-duration="{dauer}" data-width="1920" data-height="1080">
       <section id="intro" class="clip" data-start="0" data-duration="{INTRO_DAUER}" data-track-index="0">
         <p class="wortmarke">Rechnung-Röntgen</p>
-        <h1 class="titel">Die Rechnung<br />unter der Lupe.</h1>
-        <p class="unterzeile">Wir prüfen PDF-Rechnungen.<br />Die Engine schreibt den Bericht, der Orchestrator arbeitet die Inbox ab.<br />Die Weboberfläche legt dir den Befund vor. Sichtbares und XML, vor allem die IBAN.</p>
+        <h1 class="titel">The invoice<br />under the lens.</h1>
+        <p class="unterzeile">We inspect invoice PDFs.<br />The engine writes the report. The orchestrator processes the inbox.<br />The web interface presents the findings. Visible text and XML, above all the IBAN.</p>
       </section>
 {chr(10).join(szenen_html)}
       <section id="outro" class="clip" data-start="{t_out}" data-duration="{OUTRO_DAUER}" data-track-index="{len(SZENEN)+1}">
