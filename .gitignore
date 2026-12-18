@@ -20,3 +20,4 @@ pruefung/*
 !pruefung/.gitkeep
 .vite/
 *.tsbuildinfo
+audit/

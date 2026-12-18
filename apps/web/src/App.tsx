@@ -26,6 +26,7 @@ import {
   sameOutboxBatch,
 } from "./lib/outbox-reports";
 import { shortcutFor, stepSelection } from "./lib/shortcuts";
+import { cleanReviewer, logDecision, logExport, REVIEWER_KEY } from "./lib/audit-client";
 import type { InspectionReport } from "@rr/shared";
 
 export function App() {
@@ -45,6 +46,14 @@ export function App() {
   const [settingsReady, setSettingsReady] = useState(false);
   const [popupOpen, setPopupOpen] = useState(false);
   const [historyBases, setHistoryBases] = useState<InspectionReport[]>([]);
+  // RR-20: reviewer name (self-declared, no login) and audit write status.
+  const [reviewer, setReviewer] = useState(() =>
+    cleanReviewer(localStorage.getItem(REVIEWER_KEY) ?? ""),
+  );
+  const [auditFailed, setAuditFailed] = useState(false);
+  useEffect(() => {
+    localStorage.setItem(REVIEWER_KEY, reviewer);
+  }, [reviewer]);
 
   useEffect(() => {
     let cancelled = false;
@@ -145,7 +154,14 @@ export function App() {
     if (!selected || !selectedBase) return;
     if (action === "propose" && !canPropose(ampelTone(selected, settings))) return;
     const base = selectedBase;
-    setDecisions((prev) => recordDecision(prev, base, nextHumanStatus(action), new Date()));
+    const from = selected.humanStatus;
+    const to = nextHumanStatus(action);
+    setDecisions((prev) => recordDecision(prev, base, to, new Date()));
+    // RR-20: every change goes into the audit log; the server takes file and
+    // verdict from the report on disk. A failed write is shown, not hidden.
+    if (from !== to) {
+      void logDecision(base, from, to, reviewer).then((ok) => setAuditFailed(!ok));
+    }
   }
 
   // RR-18: j/k/p/h on the review desk.
@@ -185,11 +201,13 @@ export function App() {
     a.download = `entscheidungen-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    void logExport(shownBases.length, reviewer).then((ok) => setAuditFailed(!ok));
   }
 
   const status =
     (load.status === "ready" && load.refreshing ? " · neuer Lauf läuft …" : "") +
-    (autoSelected ? " · Auswahl neu – Rechnung anklicken, dann p/h" : "");
+    (autoSelected ? " · Auswahl neu – Rechnung anklicken, dann p/h" : "") +
+    (auditFailed ? " · ⚠ Audit-Eintrag fehlgeschlagen" : "");
   const meta =
     history.length > 0
       ? `Geprüft · ${history.length} ${history.length === 1 ? "Rechnung" : "Rechnungen"}${status}`

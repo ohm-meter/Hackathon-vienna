@@ -79,6 +79,24 @@ pnpm agent:watch   # läuft weiter; Ctrl-C beendet
 - Die Web-UI lädt die Berichte beim Öffnen: nach „run done“ Seite neu laden.
 - Demo: `pnpm agent:watch` in einem Terminal, `pnpm dev:web` im zweiten, dann PDFs in `inbox/` ziehen.
 
+## Audit-Log (RR-20)
+
+`audit/audit.jsonl` (gitignored): eine JSON-Zeile pro Ereignis, wird nur angehängt, nie umgeschrieben.
+
+| Ereignis | Schreibt | Inhalt |
+|---|---|---|
+| `run` | Orchestrator, nach `summary.json` | je Datei: Name, abgelegt als (`ablage/…`/`pruefung/…`), **SHA-256 der PDF**, Report-Id, Urteil, Check-Ids mit Status |
+| `decision` | Web-Dev-Server (`POST /api/audit/decision`) | Report-Id, Datei, Report-Zeitpunkt, **Urteil laut Report auf der Platte** (nie aus dem Browser), von → nach, Prüfer:in |
+| `export` | Web-Dev-Server (`POST /api/audit/export`) | Zeilenzahl, Prüfer:in |
+
+- **Hash-Kette:** jede Zeile hat `prev` (Hash der vorigen Zeile, erste: `GENESIS`) und `hash` = SHA-256(prev + Zeile ohne `hash`). Ändern, Löschen oder Vertauschen einer Zeile bricht die Kette.
+- **Prüfen:** `pnpm auditlog:verify` → `OK: N Einträge` oder `GEBROCHEN in Zeile k: …` (Exit 1).
+- **Sperre:** Agent und Dev-Server schreiben über `audit/.lock` nacheinander; die Kette verzweigt nie.
+- **Nicht drin:** PDF-Text, Evidence-Texte, IBANs aus der PDF. Nur Namen, Hashes, Urteile, Check-Status, menschliche Entscheidungen.
+- **Prüfer:in** ist selbst eingetragen (kein Login) — die Kette beweist Reihenfolge und Unverändertheit, nicht die Identität.
+- **Grenze:** wer die Datei komplett neu schreibt (alle Hashes neu berechnet), fällt nur auf, wenn ein früherer Hash woanders festgehalten ist (z. B. Export, Screenshot). Für P0 ausreichend.
+- Schlägt das Schreiben fehl, bleibt der Lauf gültig; CLI meldet `WARNING: audit_failed…`, die Oberfläche „⚠ Audit-Eintrag fehlgeschlagen“.
+
 ## Tests ohne echte Fixtures
 
 `@rr/engine/testing` (nur Tests, `pdf-lib` ist devDependency) erzeugt fiktive Factur-X-artige PDFs: `makeInvoicePdf`, `ciiInvoiceXml`, `visibleLines`.
