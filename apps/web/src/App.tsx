@@ -5,6 +5,7 @@ import {
   applyDecisions,
   DECISIONS_KEY,
   decisionsCsv,
+  identityKey,
   loadDecisions,
   recordDecision,
   type DecisionStore,
@@ -26,7 +27,11 @@ export function App() {
   const [decisions, setDecisions] = useState<DecisionStore>(() =>
     loadDecisions(localStorage.getItem(DECISIONS_KEY)),
   );
-  const [selectedId, setSelectedId] = useState("");
+  // Selection is tracked by invoice identity (file + content), not report id.
+  const [selectedKey, setSelectedKey] = useState("");
+  // True when a new run moved the selection on its own: p/h then wait for
+  // the reviewer to pick an invoice, so a key press never hits a surprise.
+  const [autoSelected, setAutoSelected] = useState(false);
   const [settings, setSettings] = useState<OrangeSettings>(DEFAULT_ORANGE_SETTINGS);
   const [settingsReady, setSettingsReady] = useState(false);
 
@@ -51,9 +56,14 @@ export function App() {
   // New run: keep the selection if that invoice is still there.
   const runKey = load.status === "ready" ? load.summary.generatedAt : load.status;
   useEffect(() => {
-    setSelectedId((prev) =>
-      load.status === "ready" ? keepSelection(prev, load.bases) : "",
-    );
+    if (load.status !== "ready") {
+      setSelectedKey("");
+      return;
+    }
+    const { key, kept } = keepSelection(selectedKey, load.bases, identityKey);
+    setSelectedKey(key);
+    // First load is not a surprise; a moved selection in a later run is.
+    setAutoSelected(selectedKey !== "" && !kept);
   }, [runKey]);
 
   useEffect(() => {
@@ -71,28 +81,29 @@ export function App() {
 
   const bases = load.status === "ready" ? load.bases : [];
   const reports = useMemo(() => applyDecisions(bases, decisions), [bases, decisions]);
-  const selected =
-    reports.find((r) => r.id === selectedId) ??
-    reports.find((r) => r.verdict === "hold") ??
-    reports[0];
-  const selectedBase =
-    bases.find((r) => r.id === selected?.id) ??
-    bases.find((r) => r.verdict === "hold") ??
-    bases[0];
+  const selected = reports.find((r) => identityKey(r) === selectedKey);
+  const selectedBase = bases.find((r) => identityKey(r) === selectedKey);
+  const selectInvoice = (id: string) => {
+    const r = bases.find((b) => b.id === id);
+    if (!r) return;
+    setSelectedKey(identityKey(r));
+    setAutoSelected(false);
+  };
 
   function decide(action: HumanAction) {
-    if (!selected) return;
-    const base = bases.find((r) => r.id === selected.id);
-    if (!base) return;
+    if (!selectedBase) return;
+    const base = selectedBase;
     setDecisions((prev) => recordDecision(prev, base, nextHumanStatus(action), new Date()));
   }
 
   // RR-18: j/k/p/h on the review desk.
   const decideRef = useRef(decide);
   decideRef.current = decide;
-  const idsKey = reports.map((r) => r.id).join("|");
+  const autoSelectedRef = useRef(autoSelected);
+  autoSelectedRef.current = autoSelected;
+  const keys = useMemo(() => bases.map(identityKey), [bases]);
   useEffect(() => {
-    const ids = idsKey ? idsKey.split("|") : [];
+    const ids = keys;
     const onKey = (e: KeyboardEvent) => {
       const action = shortcutFor({
         key: e.key,
@@ -105,14 +116,15 @@ export function App() {
       if (!action || ids.length === 0) return;
       e.preventDefault();
       if (action === "next" || action === "prev") {
-        setSelectedId((cur) => stepSelection(ids, cur, action === "next" ? 1 : -1));
-      } else {
+        setSelectedKey((cur) => stepSelection(ids, cur, action === "next" ? 1 : -1));
+        setAutoSelected(false);
+      } else if (!autoSelectedRef.current) {
         decideRef.current(action);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [idsKey]);
+  }, [keys]);
 
   function exportDecisions() {
     const csv = decisionsCsv(bases, decisions);
@@ -126,7 +138,7 @@ export function App() {
 
   const meta =
     load.status === "ready"
-      ? `Live-Outbox · ${load.summary.processed} Dateien · ${new Date(load.summary.generatedAt).toLocaleString("de-AT")}${load.refreshing ? " · neuer Lauf läuft …" : ""}`
+      ? `Live-Outbox · ${load.summary.processed} Dateien · ${new Date(load.summary.generatedAt).toLocaleString("de-AT")}${load.refreshing ? " · neuer Lauf läuft …" : ""}${autoSelected ? " · Auswahl neu – Rechnung anklicken, dann p/h" : ""}`
       : undefined;
 
   const notice =
@@ -161,7 +173,7 @@ export function App() {
       selected={selected}
       selectedBase={selectedBase}
       settings={settings}
-      onSelect={setSelectedId}
+      onSelect={selectInvoice}
       onDecide={decide}
       onSettings={setSettings}
       onExport={exportDecisions}

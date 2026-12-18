@@ -2,7 +2,13 @@ import sampleHold from "../../../../fixtures/reports/sample-hold.json";
 import samplePropose from "../../../../fixtures/reports/sample-propose.json";
 import { parseInspectionReport } from "@rr/shared";
 import { describe, expect, it } from "vitest";
-import { keepSelection, nextLoadState, type LoadState } from "./live-refresh";
+import { identityKey } from "./decisions";
+import {
+  keepSelection,
+  MAX_TRANSIENT_POLLS,
+  nextLoadState,
+  type LoadState,
+} from "./live-refresh";
 import type { OutboxSummary } from "./outbox-reports";
 
 const hold = parseInspectionReport(sampleHold);
@@ -46,6 +52,16 @@ describe("nextLoadState", () => {
     },
   );
 
+  it("drops the last good run when the outbox stays incomplete (no stale green desk)", () => {
+    let state: LoadState = ready;
+    for (let i = 1; i < MAX_TRANSIENT_POLLS; i++) {
+      state = nextLoadState(state, { ok: false, reason: "incomplete_outbox" });
+      expect(state.status).toBe("ready");
+    }
+    state = nextLoadState(state, { ok: false, reason: "incomplete_outbox" });
+    expect(state).toMatchObject({ status: "empty", fail: { reason: "incomplete_outbox" } });
+  });
+
   it("shows a failure when nothing good was ever loaded", () => {
     expect(nextLoadState({ status: "loading" }, { ok: false, reason: "missing_summary" }))
       .toMatchObject({ status: "empty" });
@@ -53,12 +69,23 @@ describe("nextLoadState", () => {
 });
 
 describe("keepSelection", () => {
-  it("keeps the selected report when it is still there", () => {
-    expect(keepSelection(propose.id, [propose, hold])).toBe(propose.id);
+  it("keeps the selected invoice when the same file with the same content is still there", () => {
+    expect(keepSelection(identityKey(propose), [propose, hold], identityKey))
+      .toEqual({ key: identityKey(propose), kept: true });
   });
-  it("falls back to a hold, then to the first report", () => {
-    expect(keepSelection("gone", [propose, hold])).toBe(hold.id);
-    expect(keepSelection("gone", [propose])).toBe(propose.id);
-    expect(keepSelection("gone", [])).toBe("");
+
+  it("does not follow a report id that moved to another file", () => {
+    // same id, different file and content: must not stay selected
+    const other = { ...hold, id: propose.id, sourceFile: "inbox/invoice 1.pdf" };
+    const r = keepSelection(identityKey(propose), [other], identityKey);
+    expect(r.kept).toBe(false);
+  });
+
+  it("falls back to a hold, then the first report, then nothing", () => {
+    expect(keepSelection("gone", [propose, hold], identityKey)).toEqual({
+      key: identityKey(hold), kept: false,
+    });
+    expect(keepSelection("gone", [propose], identityKey).key).toBe(identityKey(propose));
+    expect(keepSelection("gone", [], identityKey)).toEqual({ key: "", kept: false });
   });
 });

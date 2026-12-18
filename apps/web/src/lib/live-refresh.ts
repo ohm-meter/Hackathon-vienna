@@ -19,6 +19,8 @@ export type LoadState =
       summary: OutboxSummary;
       /** A newer run is being written; showing the last complete one. */
       refreshing: boolean;
+      /** Consecutive transient failures while refreshing. */
+      failedPolls: number;
     }
   | { status: "empty"; fail: OutboxLoadFail };
 
@@ -30,6 +32,12 @@ const TRANSIENT = new Set<OutboxLoadFail["reason"]>([
 ]);
 
 export const POLL_MS = 1500;
+/**
+ * A run takes a second or two. If the outbox stays incomplete longer than
+ * this many polls (~12 s), the last complete run is no longer shown: a
+ * stuck or broken run must never keep an old green desk on screen.
+ */
+export const MAX_TRANSIENT_POLLS = 8;
 
 export function nextLoadState(current: LoadState, result: OutboxLoadResult): LoadState {
   if (result.ok) {
@@ -40,10 +48,20 @@ export function nextLoadState(current: LoadState, result: OutboxLoadResult): Loa
     ) {
       return current; // same run: keep identity, no re-render
     }
-    return { status: "ready", bases: result.reports, summary: result.summary, refreshing: false };
+    return {
+      status: "ready",
+      bases: result.reports,
+      summary: result.summary,
+      refreshing: false,
+      failedPolls: 0,
+    };
   }
-  if (current.status === "ready" && TRANSIENT.has(result.reason)) {
-    return current.refreshing ? current : { ...current, refreshing: true };
+  if (
+    current.status === "ready" &&
+    TRANSIENT.has(result.reason) &&
+    current.failedPolls + 1 < MAX_TRANSIENT_POLLS
+  ) {
+    return { ...current, refreshing: true, failedPolls: current.failedPolls + 1 };
   }
   if (
     current.status === "empty" &&
@@ -55,8 +73,17 @@ export function nextLoadState(current: LoadState, result: OutboxLoadResult): Loa
   return { status: "empty", fail: result };
 }
 
-/** Keep the selection if it is still in the run, else prefer a hold. */
-export function keepSelection(previousId: string, reports: InspectionReport[]): string {
-  if (reports.some((r) => r.id === previousId)) return previousId;
-  return reports.find((r) => r.verdict === "hold")?.id ?? reports[0]?.id ?? "";
+/**
+ * Selection survives a new run only for the same invoice: same file and same
+ * content (see identityKey). Report ids are file-name slugs and can move to
+ * another file when names collide, so they are not used for this.
+ */
+export function keepSelection(
+  previousKey: string,
+  reports: InspectionReport[],
+  identity: (r: InspectionReport) => string,
+): { key: string; kept: boolean } {
+  if (reports.some((r) => identity(r) === previousKey)) return { key: previousKey, kept: true };
+  const fallback = reports.find((r) => r.verdict === "hold") ?? reports[0];
+  return { key: fallback ? identity(fallback) : "", kept: false };
 }
