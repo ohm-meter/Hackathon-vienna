@@ -5,7 +5,7 @@ from pathlib import Path
 
 STIMME = "Petra (Premium)"
 TEMPO = "138"
-PAUSE = 1.6
+PAUSE = 0.9
 
 INTRO = (
     "intro",
@@ -21,9 +21,9 @@ SZENEN = [
     # Datei, Schritt, Titel, Zeile, Fokus x %, Fokus y %, Stimme
     (
         "01-uebersicht.png", "01", "Übersicht",
-        "Zwei zum Vorschlagen, eine zum Anhalten.",
-        13, 20,
-        "In der Live-Outbox liegen drei Dateien. Die Ampel zeigt zwei zum Vorschlagen und eine zum Anhalten. "
+        "Zwei zum Vorschlagen, eine zur zweiten Prüfung, eine zum Anhalten.",
+        13, 22,
+        "In der Live-Outbox liegen vier Dateien. Zwei zum Vorschlagen, eine zur zweiten Prüfung, eine zum Anhalten. "
         "Das ist das Urteil des Programms. Dein späterer Klick ändert diese Zahlen nicht.",
     ),
     (
@@ -48,32 +48,40 @@ SZENEN = [
         "Du kannst die Rechnung anhalten. Hinaus geht dabei nichts.",
     ),
     (
-        "04-gruen-vorschlagen.png", "05", "Zur Zahlung vorschlagen",
+        "07-orange.png", "05", "Zweite Prüfung",
+        "INV-2026-0077. Die USt-Id weicht ab. Die IBAN stimmt.",
+        78, 46,
+        "INV-2026-0077 ist orange, zweite Prüfung. Die IBAN ist auf beiden Seiten dieselbe. "
+        "Nur die USt-Id weicht ab. Vorschlagen ist hier erlaubt. Die Ampel bleibt orange.",
+    ),
+    (
+        "04-gruen-vorschlagen.png", "06", "Zur Zahlung vorschlagen",
         "Diese Rechnung ist grün. Du schlägst sie vor.",
         86, 74,
         "Diese Rechnung ist grün, INV-2026-0042. IBAN und Lieferant stimmen. "
         "Hier ist Zur Zahlung vorschlagen offen. Der Name Ada Beispiel steht nur im Audit-Log, ohne Anmeldung.",
     ),
     (
-        "05-nur-status.png", "06", "Nur der Status",
+        "05-nur-status.png", "07", "Nur der Status",
         "Der Klick sendet nichts und zahlt nichts.",
         84, 78,
-        "Der Klick setzt nur den Status auf Vorgeschlagen. Die Ampel bleibt bei zwei zu eins. "
+        "Der Klick setzt nur den Status auf Vorgeschlagen. Die Ampel bleibt zwei, eins und eins. "
         "Kein Versand, keine Zahlung. Der Entwurf wird nicht gesendet.",
     ),
     (
-        "07-pruefstufe.png", "07", "Prüfstufe",
+        "08-pruefstufe.png", "08", "Prüfstufe",
         "Orange nur bei der USt-Id. IBAN und Lieferantenliste immer rot.",
         18, 68,
         "Die Prüfstufe gilt nur in diesem Browser. Orange, eine zweite Prüfung, stellst du nur bei der USt-Id ein. "
         "IBAN und Lieferantenliste bleiben immer rot. Eine Einstellung macht nichts grün.",
     ),
     (
-        "08-audit.png", "08", "Audit-Log",
+        "09-audit.png", "09", "Audit-Log",
         "Die Kette hält die Entscheidung fest. Gezahlt wird nicht.",
         50, 38,
         "Im Audit-Log steht der Prüflauf und danach diese Entscheidung, unter dem Namen Ada Beispiel. "
-        "Die Kette ist intakt: jede Zeile trägt den Hash der vorigen. Gezahlt oder versendet wird auch hier nichts.",
+        "Der Prüflauf schreibt das Code-Urteil, deshalb steht die zweite Prüfung dort als Anhalten. "
+        "Die Kette ist intakt. Gezahlt oder versendet wird auch hier nichts.",
     ),
 ]
 

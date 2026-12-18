@@ -61,7 +61,7 @@ const ruhe = (p, ms = 700) => p.waitForTimeout(ms);
   const tafel = async () => {
     await p.locator('[data-testid=count-hold] strong', { hasText: '1' }).waitFor({ timeout: 30000 });
     await p.locator('[data-testid=count-propose] strong', { hasText: '2' }).waitFor();
-    await p.locator('[data-testid=count-orange] strong', { hasText: '0' }).waitFor();
+    await p.locator('[data-testid=count-orange] strong', { hasText: '1' }).waitFor();
     await p.locator('canvas.page-canvas').evaluate((canvas) => {
       const start = Date.now();
       return new Promise((resolve, reject) => {
@@ -124,6 +124,18 @@ const ruhe = (p, ms = 700) => p.waitForTimeout(ms);
     await knopf.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await ruhe(p, 400);
     await foto('rot-gesperrt');
+  });
+
+  await schritt('Orange', async () => {
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.locator('.report-pick', { hasText: 'INV-2026-0077' }).click();
+    await p.getByTestId('verdict').filter({ hasText: 'Zweite Prüfung' }).waitFor();
+    await p.getByTestId('lupe-visual').filter({ hasText: 'DE89370400440532013000' }).waitFor();
+    await p.waitForFunction(() => !document.querySelector('[data-testid="lupe-mismatch"]'));
+    const knopf = p.getByTestId('hitl-propose');
+    if (await knopf.isDisabled()) throw new Error('Zur Zahlung vorschlagen ist auf Orange gesperrt');
+    await ruhe(p, 600);
+    await foto('orange');
   });
 
   await schritt('Pruefstufe', async () => {
