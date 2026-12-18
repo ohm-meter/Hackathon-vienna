@@ -42,10 +42,14 @@ export function looksLikePdf(head: Uint8Array): boolean {
   return head.length >= magic.length && magic.every((b, i) => head[i] === b);
 }
 
+/** Only the local dev server itself; blocks DNS-rebinding hostnames. */
+const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
 /**
  * Same-origin check. Browsers send Sec-Fetch-Site and Origin on POST;
  * anything cross-site is refused (protects against other web pages
- * posting into localhost).
+ * posting into localhost). Host and Origin must both be a local name over
+ * http, because this middleware runs before Vite's own host check.
  */
 export function sameOriginRequest(headers: {
   host?: string;
@@ -57,7 +61,13 @@ export function sameOriginRequest(headers: {
   if (headers.secFetchSite && headers.secFetchSite !== "same-origin") return false;
   if (!headers.origin || !headers.host) return false;
   try {
-    return new URL(headers.origin).host === headers.host;
+    const origin = new URL(headers.origin);
+    const host = new URL(`http://${headers.host}`);
+    return (
+      origin.protocol === "http:" &&
+      LOCAL_HOSTNAMES.has(host.hostname) &&
+      origin.host === host.host
+    );
   } catch {
     return false;
   }

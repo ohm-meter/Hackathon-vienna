@@ -32,6 +32,13 @@ describe("sameOriginRequest", () => {
   it("allows the page itself", () => {
     expect(sameOriginRequest(ok)).toBe(true);
   });
+  it("refuses a DNS-rebinding hostname even when Origin and Host agree", () => {
+    expect(
+      sameOriginRequest({ ...ok, host: "attacker.example:5173", origin: "http://attacker.example:5173" }),
+    ).toBe(false);
+    expect(sameOriginRequest({ ...ok, host: "127.0.0.1:5173", origin: "http://127.0.0.1:5173" })).toBe(true);
+  });
+
   it("refuses other sites, missing origin and wrong content type", () => {
     expect(sameOriginRequest({ ...ok, origin: "https://evil.example" })).toBe(false);
     expect(sameOriginRequest({ ...ok, secFetchSite: "cross-site" })).toBe(false);
