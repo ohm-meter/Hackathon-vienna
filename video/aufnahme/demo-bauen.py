@@ -9,9 +9,10 @@ PAUSE = 0.9
 
 INTRO = (
     "intro",
-    "Rechnung-Röntgen legt eine E-Rechnung unter die Lupe. "
-    "Der Orchestrator hat die Inbox allein gelesen. Du entscheidest, und gezahlt wird nie. "
-    "Alles hier sind erfundene Belege.",
+    "Zuerst, was wir machen. Rechnung-Röntgen prüft eine E-Rechnung, bevor jemand zahlt. "
+    "Der Orchestrator liest die Inbox allein. Er vergleicht die Rechnung, die ein Mensch sieht, "
+    "mit dem XML, das eine Maschine bezahlen würde. Die Ampel sagt: vorschlagen, zweite Prüfung oder anhalten. "
+    "Du entscheidest. Gezahlt und versendet wird nie. Alles hier sind erfundene Belege.",
 )
 OUTRO = (
     "outro",
@@ -165,7 +166,7 @@ html = f'''<!doctype html>
       audio.stimme {{ position: absolute; width: 0; height: 0; }}
       .wortmarke {{ position: absolute; left: 150px; top: 180px; font-size: 28px; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa89a; }}
       .titel {{ position: absolute; left: 150px; top: 360px; font-size: 104px; line-height: 1.02; font-weight: 600; letter-spacing: -0.04em; }}
-      .unterzeile {{ position: absolute; left: 150px; top: 680px; width: 1400px; font-size: 40px; color: #9aa89a; letter-spacing: -0.02em; }}
+      .unterzeile {{ position: absolute; left: 150px; top: 640px; width: 1560px; font-size: 36px; line-height: 1.35; color: #9aa89a; letter-spacing: -0.02em; }}
       .szene .text {{ position: absolute; left: 80px; top: 0; bottom: 0; width: 460px; display: flex; flex-direction: column; justify-content: center; }}
       .szene .nr {{ font-size: 26px; letter-spacing: .1em; color: #9aa89a; border-top: 2px solid #3d9b8f; padding-top: 22px; margin-bottom: 26px; display: block; width: 90px; }}
       .szene h2 {{ font-size: 52px; line-height: 1.08; font-weight: 600; letter-spacing: -0.03em; }}
@@ -182,7 +183,7 @@ html = f'''<!doctype html>
       <section id="intro" class="clip" data-start="0" data-duration="{INTRO_DAUER}" data-track-index="0">
         <p class="wortmarke">Rechnung-Röntgen</p>
         <h1 class="titel">Die Rechnung<br />unter der Lupe.</h1>
-        <p class="unterzeile">So prüfst du eine E-Rechnung. Ein Beispiel mit erfundenen Daten.</p>
+        <p class="unterzeile">Wir vergleichen die sichtbare Rechnung mit dem XML.<br />Die Ampel sagt: vorschlagen, zweite Prüfung oder anhalten.<br />Du entscheidest. Gezahlt wird nie.</p>
       </section>
 {chr(10).join(szenen_html)}
       <section id="outro" class="clip" data-start="{t_out}" data-duration="{OUTRO_DAUER}" data-track-index="{len(SZENEN)+1}">
