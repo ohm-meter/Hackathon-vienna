@@ -37,6 +37,55 @@ body {
   margin: 0.25rem 0 1.5rem;
 }
 
+.summary {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.25rem;
+}
+
+.summary h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+}
+
+.summary-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.summary-counts li {
+  background: #0f1419;
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.summary-counts strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict.propose_pay {
+  color: var(--accent);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.verdict.unverifiable {
+  color: var(--muted);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+button[aria-pressed="true"] {
+  outline: 2px solid #f4f1ea;
+  outline-offset: 2px;
+}
+
 .layout {
   display: grid;
   gap: 1.25rem;
