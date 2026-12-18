@@ -13,8 +13,9 @@ export type Rect = {
   height: number;
 };
 
+/** IBAN alphabet only. Spaces, hyphens and other separators drop out. */
 export function normalizeIban(value: string | undefined): string {
-  return (value ?? "").replace(/\s+/g, "").toUpperCase();
+  return (value ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 }
 
 export function ibansDiffer(
