@@ -9,10 +9,13 @@ PAUSE = 0.9
 
 INTRO = (
     "intro",
-    "Zuerst, was wir machen. Rechnung-Röntgen prüft eine E-Rechnung, bevor jemand zahlt. "
-    "Der Orchestrator liest die Inbox allein. Er vergleicht die Rechnung, die ein Mensch sieht, "
-    "mit dem XML, das eine Maschine bezahlen würde. Die Ampel sagt: vorschlagen, zweite Prüfung oder anhalten. "
-    "Du entscheidest. Gezahlt und versendet wird nie. Alles hier sind erfundene Belege.",
+    "Zuerst, was wir machen. Rechnung-Röntgen prüft PDF-Rechnungen. "
+    "Eine TypeScript-Engine liest die Rechnungsdaten aus und schreibt einen Bericht. "
+    "Der Orchestrator arbeitet die Inbox ab. Die Weboberfläche legt dir die Befunde zur Prüfung vor. "
+    "Verglichen wird, was du auf der Rechnung siehst, mit dem eingebetteten XML. "
+    "Dabei suchen wir nach abweichenden IBANs. "
+    "Die Ampel sagt: vorschlagen, zweite Prüfung oder anhalten. Du entscheidest. "
+    "Gezahlt und versendet wird nie. Alles hier sind erfundene Belege.",
 )
 OUTRO = (
     "outro",
@@ -24,8 +27,9 @@ SZENEN = [
         "01-uebersicht.png", "01", "Übersicht",
         "Zwei zum Vorschlagen, eine zur zweiten Prüfung, eine zum Anhalten.",
         13, 22,
-        "In der Live-Outbox liegen vier Dateien. Zwei zum Vorschlagen, eine zur zweiten Prüfung, eine zum Anhalten. "
-        "Das ist das Urteil des Programms. Dein späterer Klick ändert diese Zahlen nicht.",
+        "Hier siehst du den Bericht in der Weboberfläche. Vier Dateien aus der Inbox. "
+        "Zwei zum Vorschlagen, eine zur zweiten Prüfung, eine zum Anhalten. "
+        "Das ist das Urteil der Engine. Dein späterer Klick ändert diese Zahlen nicht.",
     ),
     (
         "02-angehalten.png", "02", "Die angehaltene Rechnung",
@@ -183,7 +187,7 @@ html = f'''<!doctype html>
       <section id="intro" class="clip" data-start="0" data-duration="{INTRO_DAUER}" data-track-index="0">
         <p class="wortmarke">Rechnung-Röntgen</p>
         <h1 class="titel">Die Rechnung<br />unter der Lupe.</h1>
-        <p class="unterzeile">Wir vergleichen die sichtbare Rechnung mit dem XML.<br />Die Ampel sagt: vorschlagen, zweite Prüfung oder anhalten.<br />Du entscheidest. Gezahlt wird nie.</p>
+        <p class="unterzeile">Wir prüfen PDF-Rechnungen.<br />Die Engine schreibt den Bericht, der Orchestrator arbeitet die Inbox ab.<br />Die Weboberfläche legt dir den Befund vor. Sichtbares und XML, vor allem die IBAN.</p>
       </section>
 {chr(10).join(szenen_html)}
       <section id="outro" class="clip" data-start="{t_out}" data-duration="{OUTRO_DAUER}" data-track-index="{len(SZENEN)+1}">
