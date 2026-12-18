@@ -2,7 +2,7 @@
 
 Sprechtext für die Bühne. **Self-Serve end-to-end (Voraussetzungen → Checkliste):** [ABLAUF.md](ABLAUF.md).
 
-Orange liegt auf `main` (Prüfstufe sichtbar). In den 90 Sekunden die Stufe nicht umstellen: USt-Id bleibt Orange; IBAN-Zeilen „Immer rot“. Lieferantenliste: beabsichtigt ebenfalls immer rot ([PR #14](https://github.com/ohm-meter/Hackathon-vienna/pull/14), ggf. noch offen).
+Orange liegt auf `main` (Prüfstufe sichtbar). In den 90 Sekunden die Stufe nicht umstellen: USt-Id bleibt Orange; IBAN und Lieferantenliste bleiben „Immer rot“.
 
 **Live-Pfad (RR-9):** `pnpm dev:web` liest `outbox/reports/` (`rep-*.json` + `summary.json`). Ohne gültigen Lauf zeigt die Oberfläche keinen Fake-Erfolg.
 
