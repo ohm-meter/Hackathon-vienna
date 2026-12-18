@@ -47,10 +47,10 @@ Pitch-Satz: siehe PLAN.md.
 
 ## Probelauf-Protokoll (RR-9)
 
-Stand: Live-Outbox nach `pnpm agent:run` mit den drei Fixture-PDFs; UI über `pnpm dev:web`.
+Stand: Live-Outbox nach `pnpm agent:run` mit den drei Fixture-PDFs; UI über `pnpm dev:web` (18. Dez 2026). Screenshots/Video: Project-Store `media/rr-9/`.
 
 | Marke | Sichtbar |
 |-------|----------|
-| **0:22** | Live-Outbox-Meta (3 Dateien) und Übersicht: 2× Vorschlagen (grün), 1× Anhalten (rot); Hold `INV-2026-0099` vorausgewählt. |
-| **0:40** | Lupe am Hold: sichtbar `DE89370400440532013000`, XML `DE12500105170648489890`, Flag „Abweichung“; HITL-Status „Wartet auf Mensch“. |
-| **1:12** | Nach Klick „Zur Zahlung vorschlagen“: Status „Zur Zahlung vorgeschlagen“; Disclaimer „Kein Versand, keine Zahlung“; Lieferanten-Entwurf bleibt Text, nichts gesendet. |
+| **0:22** | Meta „Live-Outbox · 3 Dateien · 18.12.2026, 13:35:31“. Ampel: 1 Anhalten, 0 Zweite Prüfung, 2 Vorschlagen, 0 Nicht prüfbar. Human-Zeile: „3 Wartet auf Mensch · 0 Vorgeschlagen · 0 Angehalten“. Hold `INV-2026-0099` vorausgewählt. |
+| **0:40** | Prüfung „ANHALTEN“; Checks `iban-text-vs-xml` / `vendor-list` Abweichung. Lupe: sichtbar `DE89370400440532013000`, XML `DE12500105170648489890`, Flag „ABWEICHUNG“. HITL „Wartet auf Mensch“. |
+| **1:12** | Nach „Zur Zahlung vorschlagen“: Status „Vorgeschlagen“ (nur humanStatus); Ampel unverändert 2/1; Disclaimer „Kein Versand, keine Zahlung“; Entwurf bleibt Text („wurde nicht gesendet“). |
