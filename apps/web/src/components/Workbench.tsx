@@ -19,6 +19,7 @@ export function Workbench({
   queueLabel = "Auf dem Tisch",
   meta,
   notice,
+  nav,
 }: {
   reports: InspectionReport[];
   selected: InspectionReport | undefined;
@@ -31,6 +32,8 @@ export function Workbench({
   queueLabel?: string;
   meta?: string;
   notice?: ReactNode;
+  /** Header controls (view switch, reviewer name). */
+  nav?: ReactNode;
 }) {
   return (
     <div className="app">
@@ -39,6 +42,7 @@ export function Workbench({
           <p className="brand-name">Rechnung-Röntgen</p>
           <p className="tagline">Fassungen vergleichen. Mensch entscheidet.</p>
         </div>
+        {nav ? <div className="topbar-nav">{nav}</div> : null}
         {meta ? (
           <p className="outbox-meta" data-testid="outbox-meta">
             {meta}

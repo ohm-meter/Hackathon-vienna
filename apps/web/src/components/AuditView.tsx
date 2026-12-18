@@ -1,0 +1,79 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  auditBanner,
+  auditRows,
+  fetchAudit,
+  type AuditPayload,
+} from "../lib/audit-view";
+
+/** RR-21: the audit log, newest first, with the hash-chain check on top. */
+export function AuditView() {
+  const [payload, setPayload] = useState<AuditPayload | null>(null);
+  const [error, setError] = useState<string | undefined>();
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    void fetchAudit().then((r) => {
+      setPayload(r.payload);
+      setError(r.error);
+      setLoading(false);
+    });
+  }, []);
+
+  useEffect(() => {
+    load();
+    const t = window.setInterval(load, 3000);
+    return () => window.clearInterval(t);
+  }, [load]);
+
+  const banner = auditBanner(payload, error);
+  const rows = payload ? auditRows(payload.entries) : [];
+
+  return (
+    <section className="audit-view" data-testid="audit-view" aria-busy={loading}>
+      <div className={`audit-banner ${banner.tone}`} data-testid="audit-banner" data-tone={banner.tone}>
+        <span>{banner.text}</span>
+        <button type="button" className="btn-secondary" onClick={load}>
+          Neu prüfen
+        </button>
+      </div>
+      <p className="hint">
+        Nur anhängen, nie umschreiben. Jede Zeile enthält den Hash der vorigen — eine
+        geänderte oder gelöschte Zeile bricht die Kette. Prüfen im Terminal:{" "}
+        <code>pnpm auditlog:verify</code>. Namen sind selbst eingetragen (kein Login).
+      </p>
+      {rows.length === 0 ? null : (
+        <ol className="audit-list">
+          {rows.map((r) => (
+            <li
+              key={r.seq}
+              className={`audit-row ${r.againstCode ? "against-code" : ""}`}
+              data-testid={`audit-row-${r.seq}`}
+            >
+              <div className="audit-row-head">
+                <span className="audit-seq">#{r.seq}</span>
+                <span className="audit-kind">{r.kind}</span>
+                <time dateTime={r.at}>{new Date(r.at).toLocaleString("de-AT")}</time>
+                <span className="audit-who">{r.reviewer}</span>
+              </div>
+              <p className="audit-title">
+                {r.title}
+                {r.againstCode ? (
+                  <strong className="audit-flag"> · Vorschlag gegen das Code-Urteil</strong>
+                ) : null}
+              </p>
+              {r.details.length > 0 ? (
+                <ul className="audit-details">
+                  {r.details.map((d, i) => (
+                    <li key={i}>{d}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}

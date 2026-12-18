@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AuditView } from "./components/AuditView";
 import { CheckPopup } from "./components/CheckPopup";
 import { DropToInbox } from "./components/DropToInbox";
 import { Workbench } from "./components/Workbench";
@@ -51,6 +52,7 @@ export function App() {
     cleanReviewer(localStorage.getItem(REVIEWER_KEY) ?? ""),
   );
   const [auditFailed, setAuditFailed] = useState(false);
+  const [view, setView] = useState<"desk" | "audit">("desk");
   useEffect(() => {
     localStorage.setItem(REVIEWER_KEY, reviewer);
   }, [reviewer]);
@@ -169,6 +171,8 @@ export function App() {
   decideRef.current = decide;
   const autoSelectedRef = useRef(autoSelected);
   autoSelectedRef.current = autoSelected;
+  const viewRef = useRef(view);
+  viewRef.current = view;
   useEffect(() => {
     const ids = shownKeys;
     const onKey = (e: KeyboardEvent) => {
@@ -180,7 +184,8 @@ export function App() {
         repeat: e.repeat,
         target: e.target as HTMLElement | null,
       });
-      if (!action || ids.length === 0) return;
+      // Keys act only on the visible desk, never from the audit view.
+      if (!action || ids.length === 0 || viewRef.current !== "desk") return;
       e.preventDefault();
       if (action === "next" || action === "prev") {
         setSelectedKey((cur) => stepSelection(ids, cur, action === "next" ? 1 : -1));
@@ -239,6 +244,44 @@ export function App() {
       </section>
     ) : null;
 
+  const nav = (
+    <>
+      <div className="view-switch" role="tablist" aria-label="Ansicht">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "desk"}
+          className={view === "desk" ? "active" : ""}
+          data-testid="view-desk"
+          onClick={() => setView("desk")}
+        >
+          Prüftisch
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "audit"}
+          className={view === "audit" ? "active" : ""}
+          data-testid="view-audit"
+          onClick={() => setView("audit")}
+        >
+          Audit-Log
+        </button>
+      </div>
+      <label className="reviewer-field">
+        Prüfer:in
+        <input
+          type="text"
+          value={reviewer}
+          maxLength={60}
+          placeholder="Name"
+          data-testid="reviewer"
+          onChange={(e) => setReviewer(cleanReviewer(e.target.value))}
+        />
+      </label>
+    </>
+  );
+
   return (
     <>
       <DropToInbox />
@@ -260,7 +303,8 @@ export function App() {
         onExport={exportDecisions}
         queueLabel="Geprüft"
         meta={meta}
-        notice={notice}
+        notice={view === "audit" ? <AuditView /> : notice}
+        nav={nav}
       />
     </>
   );
