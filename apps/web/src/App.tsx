@@ -8,17 +8,8 @@ import {
   ORANGE_SETTINGS_KEY,
   type OrangeSettings,
 } from "./lib/orange-settings";
-import {
-  fetchLiveOutbox,
-  outboxFailMessage,
-  type OutboxLoadFail,
-  type OutboxSummary,
-} from "./lib/outbox-reports";
-
-type LoadState =
-  | { status: "loading" }
-  | { status: "ready"; bases: InspectionReport[]; summary: OutboxSummary }
-  | { status: "empty"; fail: OutboxLoadFail };
+import { keepSelection, nextLoadState, POLL_MS, type LoadState } from "./lib/live-refresh";
+import { fetchLiveOutbox, outboxFailMessage } from "./lib/outbox-reports";
 
 export function App() {
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
@@ -29,34 +20,39 @@ export function App() {
   const [settings, setSettings] = useState<OrangeSettings>(DEFAULT_ORANGE_SETTINGS);
   const [settingsReady, setSettingsReady] = useState(false);
 
+  // RR-14: poll the outbox; a new complete run replaces the desk, a run in
+  // progress keeps the last complete one (see lib/live-refresh.ts).
   useEffect(() => {
     let cancelled = false;
-    void fetchLiveOutbox().then((result) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async () => {
+      const result = await fetchLiveOutbox();
       if (cancelled) return;
-      if (!result.ok) {
-        setLoad({ status: "empty", fail: result });
-        setHumanById({});
-        setSelectedId("");
-        return;
-      }
-      const holdId =
-        result.reports.find((r) => r.verdict === "hold")?.id ??
-        result.reports[0]?.id ??
-        "";
-      setHumanById(
-        Object.fromEntries(result.reports.map((r) => [r.id, r.humanStatus])),
-      );
-      setSelectedId(holdId);
-      setLoad({
-        status: "ready",
-        bases: result.reports,
-        summary: result.summary,
-      });
-    });
+      setLoad((prev) => nextLoadState(prev, result));
+      timer = setTimeout(() => void poll(), POLL_MS);
+    };
+    void poll();
     return () => {
       cancelled = true;
+      if (timer) clearTimeout(timer);
     };
   }, []);
+
+  // New run: drop decisions for reports that are gone, keep the selection.
+  const runKey = load.status === "ready" ? load.summary.generatedAt : load.status;
+  useEffect(() => {
+    if (load.status !== "ready") {
+      setHumanById({});
+      setSelectedId("");
+      return;
+    }
+    setHumanById((prev) =>
+      Object.fromEntries(
+        load.bases.map((r) => [r.id, prev[r.id] ?? r.humanStatus]),
+      ),
+    );
+    setSelectedId((prev) => keepSelection(prev, load.bases));
+  }, [runKey]);
 
   useEffect(() => {
     setSettings(loadOrangeSettings(localStorage.getItem(ORANGE_SETTINGS_KEY)));
@@ -95,7 +91,7 @@ export function App() {
 
   const meta =
     load.status === "ready"
-      ? `Live-Outbox · ${load.summary.processed} Dateien · ${new Date(load.summary.generatedAt).toLocaleString("de-AT")}`
+      ? `Live-Outbox · ${load.summary.processed} Dateien · ${new Date(load.summary.generatedAt).toLocaleString("de-AT")}${load.refreshing ? " · neuer Lauf läuft …" : ""}`
       : undefined;
 
   const notice =
