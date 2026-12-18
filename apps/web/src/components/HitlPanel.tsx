@@ -1,0 +1,59 @@
+import type { InspectionReport } from "@rr/shared";
+import { HUMAN_STATUS_LABEL, VERDICT_LABEL, type HumanAction } from "../lib/human-status";
+
+const CHECK_LABEL: Record<InspectionReport["checks"][number]["status"], string> = {
+  pass: "OK",
+  fail: "Abweichung",
+  not_checkable: "Nicht prüfbar",
+};
+
+export function HitlPanel({
+  report,
+  onDecide,
+}: {
+  report: InspectionReport;
+  onDecide: (action: HumanAction) => void;
+}) {
+  return (
+    <aside className="panel">
+      <h1>Prüfung</h1>
+      <p className={`verdict ${report.verdict}`} data-testid="verdict" data-value={report.verdict}>
+        {VERDICT_LABEL[report.verdict]}
+      </p>
+      <p className="status" data-testid="human-status" data-value={report.humanStatus}>
+        {HUMAN_STATUS_LABEL[report.humanStatus]}
+      </p>
+      <ul>
+        {report.checks.map((check) => (
+          <li key={check.id}>
+            <strong>{check.id}</strong>: {CHECK_LABEL[check.status]}
+            <br />
+            <span className="evidence">{check.evidence}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="hitl">
+        <button
+          type="button"
+          data-testid="hitl-propose"
+          aria-pressed={report.humanStatus === "proposed"}
+          onClick={() => onDecide("propose")}
+        >
+          Zur Zahlung vorschlagen
+        </button>
+        <button
+          type="button"
+          data-testid="hitl-hold"
+          aria-pressed={report.humanStatus === "held"}
+          onClick={() => onDecide("hold")}
+        >
+          Anhalten / Entwurf behalten
+        </button>
+      </div>
+      <p className="disclaimer">Kein Versand, keine Zahlung — nur Vorschlag.</p>
+      {report.draftSupplierMessage ? (
+        <pre className="draft">{report.draftSupplierMessage}</pre>
+      ) : null}
+    </aside>
+  );
+}
