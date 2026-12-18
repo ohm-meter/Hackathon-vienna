@@ -62,7 +62,16 @@ function excerptAround(text: string, start: number, end: number): string {
   return collapse(text.slice(from, to)).slice(0, MAX_EXCERPT);
 }
 
-const IBAN_START = /(?<![A-Za-z0-9])[A-Za-z]{2}\d{2}(?:[ \u00A0]?[A-Za-z0-9]){11,40}/g;
+// Separators PDFs put between IBAN groups: (double) spaces, NBSP, tabs, line
+// breaks, hyphens. Bounded so unrelated tokens far apart are not glued.
+const IBAN_START =
+  /(?<![A-Za-z0-9])[A-Za-z]{2}\d{2}(?:[\s\u00A0\-]{0,3}[A-Za-z0-9]){11,40}/g;
+
+/** Countries whose BBAN is digits only: letters there mean "not an IBAN". */
+const NUMERIC_BBAN = new Set([
+  "AT", "BE", "CZ", "DE", "DK", "EE", "ES", "FI", "HR", "HU", "LT", "NO",
+  "PL", "PT", "SE", "SI", "SK",
+]);
 const IBAN_LABEL_BEFORE = /IBAN\s*[:.]?\s*$/i;
 
 type RawIban = {
@@ -106,7 +115,9 @@ export function findIbans(text: string): RawIban[] {
     const known = IBAN_LENGTHS[country];
     let chosen: { len: number; valid: boolean } | undefined;
     if (known !== undefined) {
-      if (compact.length >= known && atBoundary(known)) {
+      const numericOk =
+        !NUMERIC_BBAN.has(country) || /^\d+$/.test(compact.slice(4, known));
+      if (compact.length >= known && numericOk && atBoundary(known)) {
         chosen = { len: known, valid: isValidIbanMod97(compact.slice(0, known)) };
       }
     } else {
@@ -216,10 +227,12 @@ export function parseVatId(text: string): string | undefined {
  */
 export function parseVisibleText(text: string): VisibleTextParse {
   const raw = findIbans(text);
-  const valid = raw.filter((r) => r.validMod97);
   // Prefer mod-97-valid hits; fall back to invalid ones only when explicitly
   // labelled "IBAN" (a typo'd IBAN must surface, not become "no IBAN").
-  const considered = valid.length > 0 ? valid : raw.filter((r) => r.labelled);
+  // Keep explicitly labelled IBANs even when they fail mod-97: a typo'd or
+  // manipulated payment instruction must surface (and then counts as a
+  // second IBAN next to a valid footer one), never be dropped.
+  const considered = raw.filter((r) => r.validMod97 || r.labelled);
 
   const byIban = new Map<string, IbanCandidate & { start: number; end: number }>();
   for (const r of considered) {
@@ -303,5 +316,13 @@ export async function extractVisibleLayer(bytes: Uint8Array): Promise<VisibleLay
       detail: `No extractable text on ${pageCount} page(s) (scanned/image-only PDF?)`,
     };
   }
-  return { ok: true, pageCount, ...parseVisibleText(text) };
+  try {
+    return { ok: true, pageCount, ...parseVisibleText(text) };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: "pdf_unreadable",
+      detail: `text parse failed: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
 }

@@ -10,6 +10,7 @@ Hackathon Vienna — E-Rechnung „Röntgen“: PDF-Fassungen vergleichen, IBAN-
 | [START.md](START.md) | Startaufträge zum Kopieren |
 | [TOOLS.md](TOOLS.md) | Versionen & Sync-Check |
 | [AGENTS.md](AGENTS.md) | Agent-Regeln |
+| [docs/ENGINE.md](docs/ENGINE.md) | Engine-API, Checks, Urteilsregeln, Fixture-Anforderungen |
 
 ```bash
 pnpm install

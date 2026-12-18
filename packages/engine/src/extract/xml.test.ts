@@ -246,6 +246,46 @@ describe("parseInvoiceXml", () => {
       expect(result.problems).toEqual([]);
     });
 
+    it("ignores an ID element from a foreign namespace inside the account", () => {
+      const xml = withPaymentMeans(
+        paymentMeans(
+          `<ram:PayeePartyCreditorFinancialAccount><ram:IBANID>DE89370400440532013000</ram:IBANID><x:ID xmlns:x="urn:test">ref</x:ID></ram:PayeePartyCreditorFinancialAccount>`,
+        ),
+      );
+      const result = parseInvoiceXml(xml);
+      if (!result.ok) throw new Error(result.detail);
+      expect(result.payeeIbans).toEqual(["DE89370400440532013000"]);
+      expect(result.problems).toEqual([]);
+    });
+
+    it("finds a payee account nested inside another one", () => {
+      const xml = withPaymentMeans(
+        paymentMeans(
+          `<ram:PayeePartyCreditorFinancialAccount><ram:IBANID>DE89370400440532013000</ram:IBANID>${payee("AT611904300234573201")}</ram:PayeePartyCreditorFinancialAccount>`,
+        ),
+      );
+      const result = parseInvoiceXml(xml);
+      if (!result.ok) {
+        // Rejecting the structure is also safe (never propose_pay).
+        expect(result.reason).toBe("unreadable");
+        return;
+      }
+      expect(result.layer.iban).toBeUndefined();
+      expect(result.problems[0]?.code).toBe("multiple_ibans");
+    });
+
+    it("takes the evidence excerpt from the payee account, not the debtor's", () => {
+      const xml = withPaymentMeans(
+        paymentMeans(
+          `<ram:PayerPartyDebtorFinancialAccount><ram:IBANID>AT611904300234573201</ram:IBANID></ram:PayerPartyDebtorFinancialAccount>
+          ${payee("DE89370400440532013000")}`,
+        ),
+      );
+      const result = parseInvoiceXml(xml);
+      if (!result.ok) throw new Error(result.detail);
+      expect(result.layer.rawExcerpt).toContain("PayeePartyCreditorFinancialAccount");
+    });
+
     it("collects UBL payee accounts too", () => {
       const result = parseInvoiceXml(UBL_SAMPLE);
       if (!result.ok) throw new Error(result.detail);

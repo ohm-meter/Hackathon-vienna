@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@balazs'
 created_date: '2026-12-18T12:14:49Z'
-updated_date: '2026-12-18T12:20:49Z'
+updated_date: '2026-12-18T12:34:31Z'
 labels: []
 dependencies: []
 references:
@@ -44,6 +44,8 @@ The fraud we detect is a PDF whose visible IBAN differs from the IBAN in its emb
 @attestwire/en16931@1.14.0 pre-installed in @rr/engine.
 
 Implemented packages/engine/src/extract/xml.ts + xml.test.ts (uncommitted). parseInvoiceXml(xml) pure, CII via parseCiiInvoice then UBL via parseUbl on UnsupportedCiiSyntaxError; extractXmlLayer(pdf) wraps extractFacturX: FacturXNotFoundError -> no_xml, any other error -> unreadable. Never throws. 8 tests pass; engine typecheck clean for xml.ts (current failure is only in text.ts, RR-3.2). Open: a CII with a second SpecifiedTradeSettlementPaymentMeans keeps only the first IBAN; the second goes to parsed.unmapped and is not surfaced. Not exported from engine index.ts yet (left for RR-3.3).
+
+Post-review (RR-4 session): payee walk namespace-aware + nested-safe, union with library IBAN, excerpt from payee account. See RR-4 notes.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

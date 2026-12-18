@@ -55,9 +55,12 @@ function nonEmpty(value: string | undefined): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
-/** A short, whitespace-collapsed window around the payee account, for evidence display. */
+/**
+ * Evidence window around the payee (creditor) account — never the debtor's.
+ * Matches the element name only, so namespace prefixes do not matter.
+ */
 function excerptAroundAccount(xml: string): string | undefined {
-  const idx = xml.search(/IBANID|ProprietaryID|PayeeFinancialAccount/);
+  const idx = xml.search(/PayeePartyCreditorFinancialAccount|PayeeFinancialAccount/);
   if (idx < 0) return undefined;
   const start = Math.max(0, idx - 40);
   return xml
@@ -66,36 +69,59 @@ function excerptAroundAccount(xml: string): string | undefined {
     .trim();
 }
 
-/** Parents whose account-id children are the payee's (creditor's) account. */
-const PAYEE_ACCOUNT_PARENTS = new Set([
-  "PayeePartyCreditorFinancialAccount", // CII
-  "PayeeFinancialAccount", // UBL
-]);
-const ACCOUNT_ID_ELEMENTS = new Set(["IBANID", "ProprietaryID", "ID"]);
+const NS_CII_RAM =
+  "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
+const NS_UBL_CAC =
+  "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
+const NS_UBL_CBC =
+  "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
+
+/** Payee account parent → the account-id children that count, per syntax. */
+const PAYEE_ACCOUNTS: {
+  parentNs: string;
+  parent: string;
+  idNs: string;
+  ids: string[];
+}[] = [
+  {
+    parentNs: NS_CII_RAM,
+    parent: "PayeePartyCreditorFinancialAccount",
+    idNs: NS_CII_RAM,
+    ids: ["IBANID", "ProprietaryID"],
+  },
+  {
+    parentNs: NS_UBL_CAC,
+    parent: "PayeeFinancialAccount",
+    idNs: NS_UBL_CBC,
+    ids: ["ID"],
+  },
+];
 
 /**
  * The library maps only the first payment-means block, so a second payee
- * account would be dropped silently. Walk the tree and collect every payee
- * account. Debtor/buyer accounts (CII PayerPartyDebtorFinancialAccount) are
- * not payee accounts and are ignored.
+ * account would be dropped silently. Walk the whole tree (namespace-aware,
+ * including nested accounts) and collect every payee account. Debtor/buyer
+ * accounts (CII PayerPartyDebtorFinancialAccount) are not payee accounts.
  */
 function collectPayeeIbans(xml: string): string[] {
-  const seen: string[] = [];
+  const seen = new Set<string>();
   const walk = (el: XmlElement): void => {
-    if (PAYEE_ACCOUNT_PARENTS.has(el.local)) {
+    const spec = PAYEE_ACCOUNTS.find(
+      (p) => p.parent === el.local && p.parentNs === el.namespace,
+    );
+    if (spec) {
       for (const child of el.children) {
-        if (!ACCOUNT_ID_ELEMENTS.has(child.local)) continue;
+        if (child.namespace !== spec.idNs || !spec.ids.includes(child.local)) {
+          continue;
+        }
         const v = nonEmpty(child.text);
-        if (!v) continue;
-        const n = normalizeIban(v);
-        if (!seen.includes(n)) seen.push(n);
+        if (v) seen.add(normalizeIban(v));
       }
-      return;
     }
     for (const child of el.children) walk(child);
   };
   walk(parseXml(xml));
-  return seen;
+  return [...seen];
 }
 
 type Snapshot = Extract<XmlLayerResult, { ok: true }>;
@@ -108,16 +134,23 @@ function toSnapshot(
   const { invoice } = parsed;
   const layer: LayerSnapshot = {};
   const problems: XmlProblem[] = [];
-  const payeeIbans = collectPayeeIbans(xml);
+  // Union with the library's mapped account, so the two can never disagree
+  // silently.
+  const mapped = nonEmpty(invoice.payment?.iban);
+  const payeeIbans = [
+    ...new Set([
+      ...(mapped ? [normalizeIban(mapped)] : []),
+      ...collectPayeeIbans(xml),
+    ]),
+  ];
   if (payeeIbans.length > 1) {
     problems.push({
       code: "multiple_ibans",
       detail: `${payeeIbans.length} distinct payee IBANs in XML: ${payeeIbans.join(", ")}`,
       ibans: payeeIbans,
     });
-  } else {
-    const iban = nonEmpty(invoice.payment?.iban);
-    if (iban) layer.iban = normalizeIban(iban);
+  } else if (payeeIbans[0]) {
+    layer.iban = payeeIbans[0];
   }
   const payable = invoice.declaredTotals?.payableAmount;
   if (typeof payable === "number" && Number.isFinite(payable)) {

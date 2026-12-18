@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@balazs'
 created_date: '2026-12-18T12:14:50Z'
-updated_date: '2026-12-18T12:20:50Z'
+updated_date: '2026-12-18T12:34:31Z'
 labels: []
 dependencies: []
 references:
@@ -50,6 +50,8 @@ Implemented packages/engine/src/extract/text.ts (+ text.test.ts, 18 tests). PDF-
 - amountDue normalized to dot decimal ('1440.00'); 'Zahlbetrag/zu zahlen/Amount due' preferred over 'Gesamtbetrag/Total'. vatId spaces stripped, uppercased. First labelled value wins for invoice no / VAT id (buyer VAT id after seller's is not distinguished).
 - extractVisibleLayer(bytes) never throws: ok:false reason pdf_unreadable | no_text_layer (image-only scan).
 - Engine test (30/30) and typecheck pass. Happy path tested with an in-memory minimal PDF; real fixture PDFs left for RR-3.3.
+
+Post-review (RR-4 session): IBAN separators widened (multi-space, tab, newline, hyphen), labelled invalid IBANs kept next to valid ones, numeric-BBAN rule for DE/AT/… , parse guarded in extractVisibleLayer. See RR-4 notes.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

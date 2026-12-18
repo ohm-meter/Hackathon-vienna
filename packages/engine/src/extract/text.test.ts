@@ -217,3 +217,43 @@ describe("extractVisibleLayer", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("review regressions (text)", () => {
+  const FOOTER = "Footer DE89370400440532013000";
+
+  it("finds an attacker IBAN with double spaces next to a valid footer IBAN", () => {
+    const r = parseVisibleText(`IBAN: DE12 5001  0517 0648 4898 90\n${FOOTER}`);
+    expect(r.layer.iban).toBeUndefined();
+    expect(r.problems.map((p) => p.code)).toContain("multiple_ibans");
+    expect(r.ibanCandidates.map((c) => c.iban)).toEqual([
+      "DE12500105170648489890",
+      "DE89370400440532013000",
+    ]);
+  });
+
+  it("finds a hyphenated IBAN", () => {
+    const r = parseVisibleText("IBAN: DE12-5001-0517-0648-4898-90");
+    expect(r.layer.iban).toBe("DE12500105170648489890");
+  });
+
+  it("finds an IBAN split across a line break", () => {
+    const r = parseVisibleText("IBAN: DE12 5001 0517\n0648 4898 90");
+    expect(r.layer.iban).toBe("DE12500105170648489890");
+  });
+
+  it("keeps a labelled IBAN failing mod-97 even when a valid one exists", () => {
+    const r = parseVisibleText(`IBAN: DE00500105170648489890\n${FOOTER}`);
+    expect(r.layer.iban).toBeUndefined();
+    expect(r.problems.map((p) => p.code)).toContain("multiple_ibans");
+  });
+
+  it("does not read a German reference with letters as a DE IBAN", () => {
+    const r = parseVisibleText(
+      "Ref DE10000000086 Lieferung\nIBAN DE89370400440532013000",
+    );
+    expect(r.ibanCandidates.map((c) => c.iban)).toEqual([
+      "DE89370400440532013000",
+    ]);
+    expect(r.layer.iban).toBe("DE89370400440532013000");
+  });
+});
