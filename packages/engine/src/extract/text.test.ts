@@ -257,3 +257,16 @@ describe("review regressions (text)", () => {
     expect(r.layer.iban).toBe("DE89370400440532013000");
   });
 });
+
+describe("review regressions RR-5 (text)", () => {
+  it("reads an IBAN with spaces inside the country/check digits", () => {
+    expect(parseVisibleText("IBAN: DE 12 5001 0517 0648 4898 90").layer.iban).toBe(
+      "DE12500105170648489890",
+    );
+  });
+  it("flags an IBAN label whose value cannot be read", () => {
+    const r = parseVisibleText("IBAN: DE89370400440532013000\nNeue IBAN: siehe Beiblatt");
+    expect(r.layer.iban).toBeUndefined();
+    expect(r.problems.map((p) => p.code)).toContain("unparsed_iban_label");
+  });
+});

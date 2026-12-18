@@ -154,7 +154,7 @@ describe("parseInvoiceXml", () => {
     if (!result.ok) return;
     expect(result.syntax).toBe("cii");
     expect(result.layer.iban).toBe("DE89370400440532013000");
-    expect(result.layer.amountDue).toBe("1190.00 EUR");
+    expect(result.layer.amountDue).toBe("1190.00");
     expect(result.layer.invoiceNumber).toBe("INV-2026-0042");
     expect(result.layer.vatId).toBe("DE123456789");
     expect(result.layer.rawExcerpt).toContain("IBANID");
@@ -167,7 +167,7 @@ describe("parseInvoiceXml", () => {
     if (!result.ok) return;
     expect(result.syntax).toBe("ubl");
     expect(result.layer.iban).toBe("AT611904300234573201");
-    expect(result.layer.amountDue).toBe("120.00 EUR");
+    expect(result.layer.amountDue).toBe("120.00");
     expect(result.layer.invoiceNumber).toBe("UBL-7");
     expect(result.layer.vatId).toBe("ATU12345678");
   });

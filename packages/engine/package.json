@@ -6,6 +6,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./testing": {
+      "types": "./src/testing/invoice-pdf.ts",
+      "default": "./src/testing/invoice-pdf.ts"
     }
   },
   "scripts": {
@@ -19,6 +23,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "pdf-lib": "1.17.1",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   }

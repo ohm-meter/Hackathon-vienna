@@ -154,10 +154,9 @@ function toSnapshot(
   }
   const payable = invoice.declaredTotals?.payableAmount;
   if (typeof payable === "number" && Number.isFinite(payable)) {
-    const amount = formatAmount(payable);
-    layer.amountDue = invoice.currency
-      ? `${amount} ${invoice.currency}`
-      : amount;
+    // Same format as the visible layer ("1190.00", no currency) so the two
+    // can be compared directly.
+    layer.amountDue = formatAmount(payable);
   }
   const invoiceNumber = nonEmpty(invoice.invoiceNumber);
   if (invoiceNumber) layer.invoiceNumber = invoiceNumber;

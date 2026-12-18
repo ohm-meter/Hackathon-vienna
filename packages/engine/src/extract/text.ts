@@ -23,7 +23,8 @@ export type IbanCandidate = {
 export type VisibleTextProblem =
   | { code: "no_iban"; detail: string }
   | { code: "multiple_ibans"; detail: string; ibans: string[] }
-  | { code: "iban_invalid_checksum"; detail: string; iban: string };
+  | { code: "iban_invalid_checksum"; detail: string; iban: string }
+  | { code: "unparsed_iban_label"; detail: string; excerpt: string };
 
 export type VisibleTextParse = {
   /** Schema-compatible snapshot. `iban` is undefined when none or ambiguous. */
@@ -65,7 +66,7 @@ function excerptAround(text: string, start: number, end: number): string {
 // Separators PDFs put between IBAN groups: (double) spaces, NBSP, tabs, line
 // breaks, hyphens. Bounded so unrelated tokens far apart are not glued.
 const IBAN_START =
-  /(?<![A-Za-z0-9])[A-Za-z]{2}\d{2}(?:[\s\u00A0\-]{0,3}[A-Za-z0-9]){11,40}/g;
+  /(?<![A-Za-z0-9])[A-Za-z][\s\u00A0\-]{0,2}[A-Za-z][\s\u00A0\-]{0,2}\d[\s\u00A0\-]{0,2}\d(?:[\s\u00A0\-]{0,3}[A-Za-z0-9]){11,40}/g;
 
 /** Countries whose BBAN is digits only: letters there mean "not an IBAN". */
 const NUMERIC_BBAN = new Set([
@@ -144,6 +145,22 @@ export function findIbans(text: string): RawIban[] {
       labelled: IBAN_LABEL_BEFORE.test(before),
     });
     re.lastIndex = end;
+  }
+  return out;
+}
+
+const IBAN_LABEL = /\bIBAN\s*:/gi;
+
+function unparsedIbanLabels(text: string, raw: RawIban[]): string[] {
+  const out: string[] = [];
+  const re = new RegExp(IBAN_LABEL.source, "gi");
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const after = m.index + m[0].length;
+    const valueStart = after + (/^\s*/.exec(text.slice(after))?.[0].length ?? 0);
+    if (!raw.some((r) => r.start === valueStart)) {
+      out.push(excerptAround(text, m.index, after + 30));
+    }
   }
   return out;
 }
@@ -256,8 +273,21 @@ export function parseVisibleText(text: string): VisibleTextParse {
   const problems: VisibleTextProblem[] = [];
   const layer: LayerSnapshot = {};
 
+  // An explicit "IBAN:" label whose value we could not read is a payment
+  // instruction we cannot verify: never let the other IBANs speak for it.
+  const unparsed = unparsedIbanLabels(text, raw);
+  for (const excerpt of unparsed) {
+    problems.push({
+      code: "unparsed_iban_label",
+      detail: `"IBAN:" label without a readable IBAN: ${excerpt}`,
+      excerpt,
+    });
+  }
+
   if (distinct.length === 0) {
-    problems.push({ code: "no_iban", detail: "No IBAN found in visible text" });
+    if (unparsed.length === 0) {
+      problems.push({ code: "no_iban", detail: "No IBAN found in visible text" });
+    }
   } else if (distinct.length > 1) {
     const ibans = distinct.map((d) => d.iban);
     problems.push({
@@ -265,6 +295,9 @@ export function parseVisibleText(text: string): VisibleTextParse {
       detail: `${ibans.length} distinct IBANs in visible text: ${ibans.join(", ")}`,
       ibans,
     });
+  } else if (unparsed.length > 0) {
+    // One readable IBAN plus an unreadable labelled one: leave iban undefined
+    // → IBAN checks not_checkable → unverifiable, never propose_pay.
   } else {
     const only = distinct[0]!;
     layer.iban = only.iban;

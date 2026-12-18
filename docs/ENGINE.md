@@ -6,6 +6,7 @@ Deterministischer Prüfkern: PDF → zwei Ebenen (sichtbarer Text + eingebettete
 
 | Funktion | Datei | Zweck |
 |----------|-------|-------|
+| `extractInvoice(pdf)` | `src/extract/invoice.ts` | **Einstieg:** beide Ebenen auf einmal → `{ visual?, xml?, problems, notes }` (async, wirft nie) |
 | `extractXmlLayer(pdf)` | `src/extract/xml.ts` | Factur-X/ZUGFeRD-XML aus dem PDF (`@attestwire/en16931`) → `{ ok, layer, payeeIbans, problems }` oder `{ ok: false, reason: "no_xml" \| "unreadable" }` |
 | `parseInvoiceXml(xml)` | `src/extract/xml.ts` | dasselbe ab XML-String (CII, sonst UBL) |
 | `extractVisibleLayer(pdf)` | `src/extract/text.ts` | Textebene (`unpdf`) → `{ ok, layer, ibanCandidates, problems }` oder `{ ok: false, reason: "pdf_unreadable" \| "no_text_layer" }` (async) |
@@ -15,6 +16,14 @@ Deterministischer Prüfkern: PDF → zwei Ebenen (sichtbarer Text + eingebettete
 | `decideVerdict(checks)` | `src/verdict/decide.ts` | Urteil aus Checks |
 
 Keine Extract-Funktion wirft: Unlesbares kommt als typisiertes Ergebnis zurück → Check `not_checkable`.
+
+`amountDue` hat auf beiden Ebenen dasselbe Format: `"1190.00"` (Punkt, zwei Nachkommastellen, ohne Währung).
+
+**Was als Befund zählt (Extract):**
+- mehrere verschiedene IBANs sichtbar oder im XML → `multiple_ibans` → `hold`
+- mehrere XML-Anhänge im PDF: alle werden gelesen; verschiedene IBANs → `hold`, ein unlesbarer Anhang → XML-Ebene fehlt → `unverifiable`
+- Label „IBAN:“ mit unlesbarem Wert → sichtbare IBAN fehlt → `unverifiable`
+- IBAN-Schreibweisen: Leerzeichen (auch mehrfach, auch in „DE 12“), Bindestrich, Zeilenumbruch, Kleinbuchstaben
 
 ## Checks
 
@@ -42,7 +51,30 @@ P1-Checks wie VIES blockieren nur, wenn sie `fail` sind.
 - `mismatch-iban.pdf`: sichtbar die bekannte IBAN, im XML eine andere (mod-97-gültig, z. B. `DE12500105170648489890`) → `hold`.
 - IBAN auf dem PDF mit Label („IBAN:“) schreiben.
 
+## Orchestrator — `@rr/agent` (RR-5)
+
+```bash
+pnpm agent:run     # inbox/*.pdf → outbox/reports/
+```
+
+- Pro PDF: `outbox/reports/rep-<dateiname>.json` (`InspectionReport`, gegen das Schema validiert). Id/Dateiname: klein, nur `a-z0-9-`, bei Kollision `-2`, `-3`.
+- Zum Schluss `outbox/reports/summary.json`: `{ processed, propose_pay, hold, unverifiable, awaiting_human, generatedAt, vendorsError? }`. Liegt sie da, ist der Lauf komplett (Dateien werden atomar geschrieben).
+- Jeder Report startet mit `humanStatus: "awaiting_human"`. Bei `hold` gibt es einen `draftSupplierMessage`-Entwurf — **wird nie gesendet**.
+- Fehlende Ebenen stehen als `not_checkable`-Checks `extract-visual` / `extract-xml` im Report (Begründung in `evidence`).
+- Ein kaputtes, zu großes (> 20 MiB) oder unlesbares PDF wird `unverifiable`; die anderen Dateien laufen weiter.
+- Kaputte `vendors.json` → Check `vendors-file` `not_checkable`, alles `unverifiable` (nie Zahlung vorschlagen).
+- Alte `rep-*.json` und `summary.json` werden zu Beginn gelöscht. Fehlt `inbox/` oder ist `outbox/reports` ein Symlink, bricht der Lauf ab, ohne etwas zu löschen.
+- Kein Demo-Fallback mehr: leere Inbox → `processed: 0`. Für die UI ohne Inbox: `fixtures/reports/sample-hold.json`.
+
+## Tests ohne echte Fixtures
+
+`@rr/engine/testing` (nur Tests, `pdf-lib` ist devDependency) erzeugt fiktive Factur-X-artige PDFs: `makeInvoicePdf`, `ciiInvoiceXml`, `visibleLines`.
+
+## Grenzen (P0)
+
+- „Sichtbar“ heißt: Textebene des PDFs. Text, der z. B. unter einem weißen Rechteck liegt, wird trotzdem gelesen — echte Sichtprüfung bräuchte Rendering/Vision (heute gestrichen).
+- Kein VIES, keine QR-Ebene (P1).
+
 ## Offen
 
-- RR-3.3: `extractInvoice(pdf)` verbindet beide Ebenen und testet auf den Fixture-PDFs. Betragsformate angleichen (XML `"1190.00 EUR"`, Text `"1190.00"`).
-- RR-5: Orchestrator `packages/agent/src/meta.ts` nutzt `extractInvoice` + `inspectLayers` und schreibt die `InspectionReport`s.
+- RR-3.3 / RR-4 / RR-5: Abnahme auf den echten Fixture-PDFs aus RR-2 (`clean-en16931.pdf` → `propose_pay`, `mismatch-iban.pdf` → `hold`).
