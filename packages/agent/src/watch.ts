@@ -9,6 +9,7 @@
  *   dirty and triggers exactly one follow-up run.
  */
 import { watch, type FSWatcher } from "node:fs";
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { processInbox, type ProcessResult } from "./orchestrator.js";
 
@@ -35,6 +36,9 @@ export function watchInbox(opts: WatchOptions): InboxWatcher {
   let dirty = false;
   let stopped = false;
   let idleWaiters: (() => void)[] = [];
+  /** Names this watcher just moved out of the inbox. Their watch echo is ignored. */
+  const moved = new Set<string>();
+  let forgetMoved: NodeJS.Timeout | undefined;
 
   const settleIdle = () => {
     if (running || timer || dirty) return;
@@ -51,12 +55,26 @@ export function watchInbox(opts: WatchOptions): InboxWatcher {
     }
     dirty = false;
     running = processInbox({ root: opts.root, now: opts.now })
-      .then((result) => opts.onRun?.(result))
+      .then((result) => {
+        for (const name of result.movedFromInbox) moved.add(name);
+        if (forgetMoved) clearTimeout(forgetMoved);
+        forgetMoved = setTimeout(() => {
+          moved.clear();
+          forgetMoved = undefined;
+        }, Math.max(debounceMs, 1000));
+        opts.onRun?.(result);
+      })
       .catch((err) => opts.onError?.(err))
-      .finally(() => {
+      .finally(async () => {
         running = undefined;
-        if (dirty && !stopped) schedule();
-        else settleIdle();
+        // Filing moves the PDFs out of the inbox and that move is itself a
+        // watch event. An empty inbox must not start a second run that wipes
+        // the reports just written. A PDF that arrived during the run stays.
+        if (dirty && !stopped && (await inboxHasPdf(opts.root))) schedule();
+        else {
+          dirty = false;
+          settleIdle();
+        }
       });
   };
 
@@ -69,12 +87,30 @@ export function watchInbox(opts: WatchOptions): InboxWatcher {
     }, debounceMs);
   };
 
+  const inboxHasPdf = async (root: string): Promise<boolean> => {
+    try {
+      const names = await readdir(join(root, "inbox"));
+      return names.some((name) => name.toLowerCase().endsWith(".pdf"));
+    } catch {
+      return false;
+    }
+  };
+
   const onEvent = (_event: string, filename: string | Buffer | null): void => {
     const name = filename?.toString();
-    // No name (platform limitation) → be safe and re-run.
+    if (name && moved.has(name)) return;
     if (name && !name.toLowerCase().endsWith(".pdf")) return;
-    if (running) dirty = true;
-    schedule();
+    // A move out of the inbox is also an event. If nothing is left, do not
+    // start a run that would wipe the reports just written.
+    void (async () => {
+      if (stopped) return;
+      if (running) {
+        dirty = true;
+        return;
+      }
+      if (!(await inboxHasPdf(opts.root))) return;
+      schedule();
+    })();
   };
 
   // Throws if inbox/ is missing: nothing to watch, the caller shows the error.
@@ -87,6 +123,7 @@ export function watchInbox(opts: WatchOptions): InboxWatcher {
     stop: async () => {
       stopped = true;
       if (timer) clearTimeout(timer);
+      if (forgetMoved) clearTimeout(forgetMoved);
       timer = undefined;
       dirty = false;
       watcher.close();
