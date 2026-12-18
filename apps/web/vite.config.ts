@@ -3,8 +3,10 @@ import { dirname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin, type ResolvedConfig } from "vite";
+import { outboxApiPlugin } from "./outbox-api-plugin";
 
 const webRoot = dirname(fileURLToPath(import.meta.url));
+const repoRoot = join(webRoot, "../..");
 const standardFontsDir = join(webRoot, "node_modules/pdfjs-dist/standard_fonts");
 
 /** pdfjs fetches Helvetica from this URL while painting the invoice page. */
@@ -40,6 +42,9 @@ function pdfjsStandardFonts(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), pdfjsStandardFonts()],
-  server: { port: 5173 },
+  plugins: [react(), pdfjsStandardFonts(), outboxApiPlugin(repoRoot)],
+  server: {
+    port: 5173,
+    fs: { allow: [repoRoot] },
+  },
 });
