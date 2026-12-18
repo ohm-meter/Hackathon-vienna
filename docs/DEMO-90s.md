@@ -2,10 +2,20 @@
 
 Sprechtext für die Bühne. Orange liegt auf `main` (Prüfstufe sichtbar). In den 90 Sekunden die Stufe nicht umstellen: USt-Id und Lieferant bleiben Orange, die IBAN-Zeilen bleiben „Immer rot“.
 
-Zwei Wege zur Übersicht „2 vorschlagen, 1 hold“:
+**Live-Pfad (RR-9):** `pnpm dev:web` liest `outbox/reports/` (`rep-*.json` + `summary.json`). Ohne gültigen Lauf zeigt die Oberfläche keinen Fake-Erfolg.
 
-1. **UI-Demo (schnell):** `pnpm dev:web` — die App lädt `fixtures/reports/sample-propose.json`, `sample-propose-b.json`, `sample-hold.json` (Engine-Wahrheit). Hold ist vorausgewählt; Lupe + HITL bleiben am Hold.
-2. **Live-Orchestrator:** Inbox leeren, dann die drei PDFs legen und `pnpm agent:run` → `outbox/reports/` + `summary.json`.
+## Abgabe lokal (Copy-Paste)
+
+```bash
+git pull
+# Node 22, dann:
+pnpm install
+rm -f inbox/*.pdf && cp fixtures/invoices/*.pdf inbox/
+pnpm agent:run
+pnpm dev:web
+```
+
+Im Browser (`http://localhost:5173`): Übersicht **2 Vorschlagen + 1 Anhalten**, Hold `INV-2026-0099` vorausgewählt. Gezahlt/gesendet wird nie.
 
 ## Vorbereitung (Live-Pfad)
 
@@ -22,13 +32,15 @@ pnpm agent:run
 pnpm dev:web
 ```
 
+Erwartung nach dem Lauf: 2× `propose_pay`, 1× `hold`. Hold `INV-2026-0099`: sichtbar `DE89370400440532013000`, XML `DE12500105170648489890`.
+
 ## Sprechtext
 
 **0:00–0:12**  
 „Andere vergleichen PDF und XML. Wir legen die Rechnung unter die Lupe. Der Orchestrator arbeitet die Inbox allein ab. Der Mensch entscheidet. Gezahlt wird nie.“
 
 **0:12–0:22**  
-Die drei Dateien in die Inbox legen (oder auf die bereits geladene Demo-Übersicht zeigen). Nichts weiter erklären.
+Die drei Dateien in die Inbox legen (oder auf die bereits geladene Live-Outbox-Übersicht zeigen). Nichts weiter erklären.
 
 **0:22–0:40**  
 Auf die Übersicht zeigen.  
@@ -45,3 +57,13 @@ Auf „Zur Zahlung vorschlagen“ klicken. Den Hinweis zeigen: kein Versand, kei
 Stopp. Nicht den Lieferanten-Entwurf absenden.
 
 Pitch-Satz: siehe PLAN.md.
+
+## Probelauf-Protokoll (RR-9)
+
+Stand: Live-Outbox nach `pnpm agent:run` mit den drei Fixture-PDFs; UI über `pnpm dev:web` (18. Dez 2026). Screenshots/Video: Project-Store `media/rr-9/`.
+
+| Marke | Sichtbar |
+|-------|----------|
+| **0:22** | Meta „Live-Outbox · 3 Dateien · 18.12.2026, 13:35:31“. Ampel: 1 Anhalten, 0 Zweite Prüfung, 2 Vorschlagen, 0 Nicht prüfbar. Human-Zeile: „3 Wartet auf Mensch · 0 Vorgeschlagen · 0 Angehalten“. Hold `INV-2026-0099` vorausgewählt. |
+| **0:40** | Prüfung „ANHALTEN“; Checks `iban-text-vs-xml` / `vendor-list` Abweichung. Lupe: sichtbar `DE89370400440532013000`, XML `DE12500105170648489890`, Flag „ABWEICHUNG“. HITL „Wartet auf Mensch“. |
+| **1:12** | Nach „Zur Zahlung vorschlagen“: Status „Vorgeschlagen“ (nur humanStatus); Ampel unverändert 2/1; Disclaimer „Kein Versand, keine Zahlung“; Entwurf bleibt Text („wurde nicht gesendet“). |

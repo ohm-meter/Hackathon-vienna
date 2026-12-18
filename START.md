@@ -4,6 +4,8 @@ Repo: https://github.com/ohm-meter/Hackathon-vienna · Plan: [PLAN.md](PLAN.md) 
 
 **Herdr lokal / Cloud / Vibe / Codex-Limits:** [docs/HERDR-SESSIONS.md](docs/HERDR-SESSIONS.md)
 
+**90s-Abgabe lokal (Inbox → agent:run → UI):** [docs/DEMO-90s.md](docs/DEMO-90s.md#abgabe-lokal-copy-paste)
+
 ## 0. Alle (5 Minuten)
 
 1. `git clone` / `git pull`

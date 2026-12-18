@@ -8,6 +8,6 @@ Factur-X-style PDFs: visible text plus embedded `factur-x.xml`. Seller is Liefer
 
 All show the payment account as `IBAN:`.
 
-Matching engine-truth reports for the UI (without a live outbox): `fixtures/reports/sample-propose.json`, `sample-propose-b.json`, `sample-hold.json`.
+Engine-truth sample reports (tests / offline): `fixtures/reports/sample-propose.json`, `sample-propose-b.json`, `sample-hold.json`. The live UI reads `outbox/reports/` after `pnpm agent:run`.
 
 Arnold owns this folder.
