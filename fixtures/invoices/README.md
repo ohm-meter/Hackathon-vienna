@@ -4,10 +4,11 @@ Factur-X-style PDFs: visible text plus embedded `factur-x.xml`. Seller is Liefer
 
 - `clean-en16931.pdf` — `INV-2026-0042`. Visible IBAN and XML IBAN are both `DE89370400440532013000`. Verdict: `propose_pay`.
 - `clean-en16931-b.pdf` — same bytes as `clean-en16931.pdf` under a second name so the demo inbox can show two propose_pay results.
-- `mismatch-iban.pdf` — `INV-2026-0099`. Visible IBAN is `DE89370400440532013000`, XML IBAN is `DE12500105170648489890`. Verdict: `hold`.
+- `mismatch-iban.pdf` — `INV-2026-0099`. Visible IBAN is `DE89370400440532013000`, XML IBAN is `DE12500105170648489890`. Hard stop, red.
+- `soft-vat-mismatch.pdf` — `INV-2026-0077`. Same IBAN on both layers. Visible VAT `DE999999999`, XML VAT `DE123456789`. Soft stop, orange.
 
 All show the payment account as `IBAN:`.
 
-Matching engine-truth reports for the UI (without a live outbox): `fixtures/reports/sample-propose.json`, `sample-propose-b.json`, `sample-hold.json`.
+Matching engine-truth reports for the UI: `fixtures/reports/sample-propose.json`, `sample-hold.json`, `sample-orange.json`.
 
 Arnold owns this folder.

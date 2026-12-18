@@ -1,6 +1,6 @@
 import sampleHold from "../../../fixtures/reports/sample-hold.json";
+import sampleOrange from "../../../fixtures/reports/sample-orange.json";
 import samplePropose from "../../../fixtures/reports/sample-propose.json";
-import sampleProposeB from "../../../fixtures/reports/sample-propose-b.json";
 import { parseInspectionReport, type InspectionReport } from "@rr/shared";
 import { useEffect, useMemo, useState } from "react";
 import { CheckPopup } from "./components/CheckPopup";
@@ -13,8 +13,8 @@ import {
   type OrangeSettings,
 } from "./lib/orange-settings";
 
-/** Demo batch: 2× propose_pay + 1× hold (engine truth from fixtures/reports). */
-const DEMO_FIXTURES = [samplePropose, sampleProposeB, sampleHold] as const;
+/** Demo batch: 1× green, 1× red hard stop, 1× orange second look. */
+const DEMO_FIXTURES = [samplePropose, sampleHold, sampleOrange] as const;
 
 function loadDemoReports(): InspectionReport[] {
   return DEMO_FIXTURES.map((raw) => parseInspectionReport(raw));

@@ -1,0 +1,49 @@
+{
+  "id": "rep-sample-orange-001",
+  "sourceFile": "fixtures/invoices/soft-vat-mismatch.pdf",
+  "verdict": "hold",
+  "humanStatus": "awaiting_human",
+  "checks": [
+    {
+      "id": "iban-text-vs-xml",
+      "status": "pass",
+      "evidence": "IBANs match (DE89370400440532013000)",
+      "layer": "xml"
+    },
+    {
+      "id": "iban-mod97",
+      "status": "pass",
+      "evidence": "DE89370400440532013000 passes ISO 13616 mod-97",
+      "layer": "system"
+    },
+    {
+      "id": "vatid-text-vs-xml",
+      "status": "fail",
+      "evidence": "Visual VAT id DE999999999 ≠ XML VAT id DE123456789",
+      "layer": "xml"
+    },
+    {
+      "id": "vendor-list",
+      "status": "pass",
+      "evidence": "XML IBAN DE89370400440532013000 is the known IBAN of Lieferant GmbH Demo",
+      "layer": "vendor"
+    }
+  ],
+  "layers": {
+    "visual": {
+      "iban": "DE89370400440532013000",
+      "amountDue": "1190.00",
+      "invoiceNumber": "INV-2026-0077",
+      "vatId": "DE999999999"
+    },
+    "xml": {
+      "iban": "DE89370400440532013000",
+      "amountDue": "1190.00",
+      "invoiceNumber": "INV-2026-0077",
+      "vatId": "DE123456789"
+    }
+  },
+  "draftSupplierMessage": "Guten Tag, bei der Prüfung Ihrer E-Rechnung INV-2026-0077 weicht die sichtbare USt-Id von der USt-Id in den eingebetteten Daten ab. Bitte senden Sie eine korrigierte Factur-X/ZUGFeRD-Datei. Diese Nachricht ist ein Entwurf und wurde nicht gesendet.",
+  "summary": "Hold: Visual VAT id DE999999999 ≠ XML VAT id DE123456789; awaiting human.",
+  "createdAt": "2026-12-18T13:30:00.000Z"
+}

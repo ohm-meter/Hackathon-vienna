@@ -374,6 +374,30 @@ button {
   pointer-events: none;
 }
 
+.iban-hotspot.mark-orange {
+  border-color: var(--warn);
+  background: rgba(227, 155, 59, 0.35);
+}
+
+.mark-bang {
+  position: absolute;
+  top: -0.85rem;
+  right: -0.85rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #1a1208;
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1.4rem;
+  text-align: center;
+}
+
+.mark-bang.mark-orange {
+  background: var(--warn);
+}
+
 .lupe-anchor {
   position: absolute;
   transform: translate(-50%, calc(-100% - 10px));

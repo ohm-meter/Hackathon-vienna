@@ -1,47 +1,38 @@
 # Demo 90 Sekunden
 
-Sprechtext für die Bühne. Orange liegt auf `main` (Prüfstufe sichtbar). In den 90 Sekunden die Stufe nicht umstellen: USt-Id und Lieferant bleiben Orange, die IBAN-Zeilen bleiben „Immer rot“.
+Sprechtext für die Bühne. Die Prüfstufe nicht umstellen: USt-Id und Lieferant bleiben Orange, die IBAN bleibt immer rot.
 
-Zwei Wege zur Übersicht „2 vorschlagen, 1 hold“:
+Die Übersicht zeigt eine grüne, eine orange und eine rote Rechnung. Rot ist ein Hardstop: „Zur Zahlung vorschlagen“ ist gesperrt. Vorschlagen geht nur bei Grün und Orange.
 
-1. **UI-Demo (schnell):** `pnpm dev:web` — die App lädt `fixtures/reports/sample-propose.json`, `sample-propose-b.json`, `sample-hold.json` (Engine-Wahrheit). Hold ist vorausgewählt; Lupe + HITL bleiben am Hold.
-2. **Live-Orchestrator:** Inbox leeren, dann die drei PDFs legen und `pnpm agent:run` → `outbox/reports/` + `summary.json`.
+## Vorbereitung
 
-## Vorbereitung (Live-Pfad)
+`pnpm dev:web` lädt drei Berichte: `sample-propose.json`, `sample-hold.json`, `sample-orange.json`. Das Fenster öffnet auf der roten Rechnung.
 
-In `inbox/` liegen drei erfundene Dateien:
-
-- `clean-en16931.pdf` — Rechnung `INV-2026-0042`, Lieferant GmbH Demo. Sichtbare IBAN und XML-IBAN sind `DE89370400440532013000`. Ampel: Grün, Vorschlagen.
-- `clean-en16931-b.pdf` — Kopie derselben sauberen Rechnung unter zweitem Namen, damit die Übersicht zwei Vorschläge zählt.
-- `mismatch-iban.pdf` — Rechnung `INV-2026-0099`. Sichtbar `DE89370400440532013000`, im XML `DE12500105170648489890`. Betrag `1190.00`. Ampel: Rot, Anhalten.
-
-```bash
-rm -f inbox/*.pdf
-cp fixtures/invoices/*.pdf inbox/
-pnpm agent:run
-pnpm dev:web
-```
+Live, falls die Inbox gezeigt wird: `clean-en16931.pdf`, `soft-vat-mismatch.pdf`, `mismatch-iban.pdf` nach `inbox/` und `pnpm agent:run`.
 
 ## Sprechtext
 
-**0:00–0:12**  
-„Andere vergleichen PDF und XML. Wir legen die Rechnung unter die Lupe. Der Orchestrator arbeitet die Inbox allein ab. Der Mensch entscheidet. Gezahlt wird nie.“
+**0:00–0:10**  
+„Andere vergleichen PDF und XML. Wir prüfen eingehende Rechnungen. Der Mensch entscheidet. Gezahlt wird nie.“
 
-**0:12–0:22**  
-Die drei Dateien in die Inbox legen (oder auf die bereits geladene Demo-Übersicht zeigen). Nichts weiter erklären.
+**0:10–0:22**  
+Das Fenster zeigt „Wird geprüft …“, dann Rot.  
+„Rot. Die IBAN stimmt nicht. Hier gibt es keine Freigabe.“
 
-**0:22–0:40**  
-Auf die Übersicht zeigen.  
-„Zwei zum Vorschlagen. Eine zum Anhalten: die IBAN.“
+**0:22–0:34**  
+„Weiter zum Tisch.“ Auf die drei Lichter zeigen.  
+„Eine grün, eine orange, eine rot.“
 
-**0:40–1:12**  
-Die angehaltene Rechnung in der Lupe öffnen (Hold-Bericht). Zuerst auf die sichtbare IBAN zeigen, dann auf die IBAN im XML.  
-„Oben die IBAN, die ein Mensch liest. Unten eine andere, im XML. Eine USt-Id könnte orange sein, zweite Prüfung. Die IBAN stellt niemand um. Deshalb Rot. Anhalten.“
+**0:34–1:08**  
+Die orange Rechnung `INV-2026-0077` öffnen. Auf das Ausrufezeichen an der USt-Id zeigen.  
+„Die IBAN stimmt. Die USt-Id nicht. Das ist Orange, zweite Prüfung. Die Lupe zeigt, was abweicht.“
 
-**1:12–1:30**  
-Auf „Zur Zahlung vorschlagen“ klicken. Den Hinweis zeigen: kein Versand, keine Zahlung.  
-„Der Klick ändert nur den Status. Es geht nichts raus. Es wird nichts gezahlt.“
+**1:08–1:22**  
+Bei Orange auf „Zur Zahlung vorschlagen“ klicken.  
+„Nur hier darf jemand vorschlagen. Bei Rot nicht.“
 
-Stopp. Nicht den Lieferanten-Entwurf absenden.
+**1:22–1:30**  
+Den Hinweis zeigen.  
+„Es geht nichts raus. Es wird nichts gezahlt.“
 
-Pitch-Satz: siehe PLAN.md.
+Stopp. Den Lieferanten-Entwurf nicht absenden.
