@@ -41,7 +41,22 @@ info "pnpm install …"
 pnpm install
 ok "Abhängigkeiten bereit"
 
-# --- 3. Inbox: nur die drei Demo-PDFs (keine Soft-Fixtures) ---
+# --- 3. Kein paralleler Watch/Run (sonst Race auf outbox/reports) ---
+# Jury-One-Shot: fail-closed statt konkurrierender Schreibzugriffe.
+conflict_lines="$(
+  ps -eo pid=,args= 2>/dev/null | grep -E \
+    -- '[t]sx[[:space:]].*(watch-cli\.ts|src/meta\.ts)|[p]npm[[:space:]].*agent:(watch|run)' \
+    || true
+)"
+if [[ -n "$conflict_lines" ]]; then
+  echo "$conflict_lines" >&2
+  die "Orchestrator läuft bereits (agent:watch oder agent:run).
+  Bitte im anderen Terminal stoppen (Ctrl+C), dann erneut: ./scripts/demo.sh
+  Parallelbetrieb würde Inbox/Outbox überschreiben und die Ampel verfälschen."
+fi
+ok "Kein paralleler agent:watch / agent:run"
+
+# --- 4. Inbox: nur die drei Demo-PDFs (keine Soft-Fixtures) ---
 DEMO_PDFS=(
   "fixtures/invoices/clean-en16931.pdf"
   "fixtures/invoices/clean-en16931-b.pdf"
@@ -52,21 +67,23 @@ for f in "${DEMO_PDFS[@]}"; do
   [[ -f "$f" ]] || die "Demo-PDF fehlt: $f"
 done
 
-mkdir -p inbox
+mkdir -p inbox outbox/reports
 rm -f inbox/*.pdf
+# Alte Reports weg — UI soll nur den exklusiven Demo-Lauf sehen
+rm -f outbox/reports/rep-*.json outbox/reports/summary.json
 cp \
   fixtures/invoices/clean-en16931.pdf \
   fixtures/invoices/clean-en16931-b.pdf \
   fixtures/invoices/mismatch-iban.pdf \
   inbox/
-ok "Inbox: 3 Demo-PDFs (clean ×2, mismatch-iban)"
+ok "Inbox: 3 Demo-PDFs (clean ×2, mismatch-iban); Outbox geleert"
 
-# --- 4. Orchestrator ---
+# --- 5. Orchestrator (exklusiv) ---
 info "pnpm agent:run …"
 pnpm agent:run
 ok "Orchestrator fertig — Reports unter outbox/reports/"
 
-# --- 5. Checkliste + Web-UI ---
+# --- 6. Checkliste + Web-UI ---
 cat <<'EOF'
 
 ════════════════════════════════════════
