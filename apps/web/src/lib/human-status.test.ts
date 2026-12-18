@@ -1,8 +1,28 @@
 import sampleHold from "../../../../fixtures/reports/sample-hold.json";
+import samplePropose from "../../../../fixtures/reports/sample-propose.json";
+import sampleProposeB from "../../../../fixtures/reports/sample-propose-b.json";
 import { parseInspectionReport } from "@rr/shared";
 import { describe, expect, it } from "vitest";
-import { ampelTone, summarize, withHumanDecision } from "./human-status";
+import { ampelTone, countAmpel, summarize, withHumanDecision } from "./human-status";
 import { DEFAULT_ORANGE_SETTINGS, type OrangeSettings } from "./orange-settings";
+
+describe("demo batch fixtures", () => {
+  it("summarizes 2 propose_pay + 1 hold like the pitch", () => {
+    const reports = [samplePropose, sampleProposeB, sampleHold].map((raw) =>
+      parseInspectionReport(raw),
+    );
+    const counts = summarize(reports);
+    expect(counts.propose_pay).toBe(2);
+    expect(counts.hold).toBe(1);
+    expect(counts.awaiting_human).toBe(3);
+    expect(countAmpel(reports, DEFAULT_ORANGE_SETTINGS)).toEqual({
+      green: 2,
+      orange: 0,
+      red: 1,
+      gray: 0,
+    });
+  });
+});
 
 describe("HITL click", () => {
   it("propose changes only humanStatus", () => {

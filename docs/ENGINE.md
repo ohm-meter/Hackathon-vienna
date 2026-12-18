@@ -64,7 +64,7 @@ pnpm agent:run     # inbox/*.pdf → outbox/reports/
 - Ein kaputtes, zu großes (> 20 MiB) oder unlesbares PDF wird `unverifiable`; die anderen Dateien laufen weiter.
 - Kaputte `vendors.json` → Check `vendors-file` `not_checkable`, alles `unverifiable` (nie Zahlung vorschlagen).
 - Alte `rep-*.json` und `summary.json` werden zu Beginn gelöscht. Fehlt `inbox/` oder ist `outbox/reports` ein Symlink, bricht der Lauf ab, ohne etwas zu löschen.
-- Kein Demo-Fallback mehr: leere Inbox → `processed: 0`. Für die UI ohne Inbox: `fixtures/reports/sample-hold.json`.
+- Kein Demo-Fallback mehr: leere Inbox → `processed: 0`. Für die UI ohne Inbox: `fixtures/reports/sample-{propose,propose-b,hold}.json` (Engine-Wahrheit aus einem echten `pnpm agent:run`).
 
 ## Tests ohne echte Fixtures
 

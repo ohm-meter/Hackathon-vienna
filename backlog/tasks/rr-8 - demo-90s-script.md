@@ -4,7 +4,7 @@ title: demo-90s-script
 status: Done
 assignee: []
 created_date: '2026-12-18T12:05:01Z'
-updated_date: '2026-12-18T13:15:24Z'
+updated_date: '2026-12-18T13:17:30Z'
 labels: []
 dependencies: []
 modified_files:
@@ -23,14 +23,20 @@ Finalize docs/DEMO-90s.md. Owner: Arnold.
 - [x] #1 90s script ready for pitch
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add clean-en16931-b.pdf copy. 2. Align DEMO-90s with real fixtures (INV numbers, 1190.00) and Orange-on-main. 3. Document UI fixture path vs live agent:run.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-docs/DEMO-90s.md on main is the pitch script: three fictional inbox PDFs, summary, Lupe, click without send or pay. Approved orange settings stay visible and are not changed during the 90 seconds.
+clean-en16931-b.pdf added; DEMO-90s documents UI fixtures (2 propose + 1 hold) and live inbox path; Orange kept because rr-7-orange-settings is on main. pnpm check green. Also marked Done on main in 64cf070 after the pitch script landed in d6200cd.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-RR-8 is the 90-second pitch script in docs/DEMO-90s.md, merged to main in d6200cd. It names the clean and mismatch fixtures, the green/red outcome, and the approved orange check settings. No send and no payment.
+DEMO-90s matches the real repo: three fixture PDFs (clean, clean-b copy, mismatch), amounts/invoice numbers from engine, Orange references kept (on main). UI can demo the Summary without outbox via fixtures/reports. Verified: pnpm check green; docs list the same files as fixtures/invoices. No send and no payment.
 <!-- SECTION:FINAL_SUMMARY:END -->

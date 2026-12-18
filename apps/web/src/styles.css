@@ -38,6 +38,76 @@ body {
   margin: 0.25rem 0 1.5rem;
 }
 
+.report-picker {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 0.85rem 1.15rem;
+  margin-bottom: 1.25rem;
+}
+
+.report-picker-label {
+  margin: 0 0 0.55rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.report-picker ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.report-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  background: #0f1419;
+  color: var(--fg);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  font-weight: 500;
+  min-width: 9.5rem;
+}
+
+.report-pick.active {
+  border-color: var(--accent);
+}
+
+.verdict-chip {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.verdict-chip.propose_pay {
+  color: var(--accent);
+}
+
+.verdict-chip.hold {
+  color: var(--danger);
+}
+
+.verdict-chip.unverifiable {
+  color: var(--muted);
+}
+
+.report-file {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.82rem;
+}
+
+.report-human {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
 .summary {
   background: var(--panel);
   border-radius: 12px;
