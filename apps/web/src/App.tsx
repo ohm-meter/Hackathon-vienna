@@ -12,6 +12,7 @@ import {
 import {
   fetchLiveOutbox,
   outboxFailMessage,
+  sameOutboxBatch,
   type OutboxLoadFail,
   type OutboxSummary,
 } from "./lib/outbox-reports";
@@ -33,30 +34,48 @@ export function App() {
 
   useEffect(() => {
     let cancelled = false;
-    void fetchLiveOutbox().then((result) => {
-      if (cancelled) return;
-      if (!result.ok) {
-        setLoad({ status: "empty", fail: result });
-        setHumanById({});
-        setSelectedId("");
-        return;
-      }
-      const holdId =
-        result.reports.find((r) => r.verdict === "hold")?.id ??
-        result.reports[0]?.id ??
-        "";
-      setHumanById(
-        Object.fromEntries(result.reports.map((r) => [r.id, r.humanStatus])),
-      );
-      setSelectedId(holdId);
-      setLoad({
-        status: "ready",
-        bases: result.reports,
-        summary: result.summary,
+    let ticket = 0;
+    let seen: { generatedAt: string; reportIds: string[] } | null = null;
+
+    const pull = () => {
+      const mine = ++ticket;
+      void fetchLiveOutbox().then((result) => {
+        if (cancelled || mine !== ticket) return;
+        if (!result.ok) {
+          // A run in progress deletes the previous summary first. Keep the
+          // desk until the new summary.json is complete.
+          setLoad((prev) => (prev.status === "ready" ? prev : { status: "empty", fail: result }));
+          return;
+        }
+        const next = {
+          generatedAt: result.summary.generatedAt,
+          reportIds: result.reports.map((report) => report.id),
+        };
+        if (sameOutboxBatch(seen, next)) return;
+        const followUp = seen !== null;
+        seen = next;
+        const holdId =
+          result.reports.find((r) => r.verdict === "hold")?.id ??
+          result.reports[0]?.id ??
+          "";
+        setHumanById(
+          Object.fromEntries(result.reports.map((r) => [r.id, r.humanStatus])),
+        );
+        setSelectedId(holdId);
+        setLoad({
+          status: "ready",
+          bases: result.reports,
+          summary: result.summary,
+        });
+        if (followUp) setPopupOpen(true);
       });
-    });
+    };
+
+    pull();
+    const timer = window.setInterval(pull, 1000);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, []);
 

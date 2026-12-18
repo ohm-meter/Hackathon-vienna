@@ -149,6 +149,17 @@ export function buildOutboxPayload(input: {
   return { ok: true, summary, reports };
 }
 
+/** Same completed run: do not reset the desk or reopen the popup. */
+export function sameOutboxBatch(
+  previous: { generatedAt: string; reportIds: string[] } | null,
+  next: { generatedAt: string; reportIds: string[] },
+): boolean {
+  if (!previous) return false;
+  if (previous.generatedAt !== next.generatedAt) return false;
+  if (previous.reportIds.length !== next.reportIds.length) return false;
+  return previous.reportIds.every((id, index) => id === next.reportIds[index]);
+}
+
 /** Browser fetch against the Vite outbox middleware. */
 export async function fetchLiveOutbox(
   fetchImpl?: typeof fetch,
