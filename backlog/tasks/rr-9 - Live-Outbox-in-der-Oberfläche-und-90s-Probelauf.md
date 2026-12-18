@@ -1,11 +1,11 @@
 ---
 id: RR-9
 title: Live-Outbox in der Oberfläche und 90s-Probelauf
-status: In Progress
+status: Done
 assignee:
   - '@oliver'
 created_date: '2026-12-18T13:32:26Z'
-updated_date: '2026-12-18T13:38:42Z'
+updated_date: '2026-12-18T13:39:23Z'
 labels: []
 dependencies:
   - RR-5
@@ -29,12 +29,12 @@ Nach dem Merge von PR #9 zeigt die Web-App weiter die fest importierten Dateien 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Nach einem abgeschlossenen Lauf mit den drei Fixture-PDFs listet die Oberfläche die InspectionReports aus outbox/reports und die Übersicht zeigt 2 propose_pay und 1 hold.
-- [ ] #2 Lupe und HITL folgen dem gewählten Live-Bericht; der Hold-Bericht zeigt die sichtbare IBAN und die abweichende XML-IBAN.
-- [ ] #3 Ein HITL-Klick ändert nur humanStatus im Browser. Es wird nichts gesendet und nichts gezahlt.
-- [ ] #4 Ohne gültige Berichte in outbox/reports wirkt die Oberfläche nicht wie eine bestandene Prüfung.
-- [ ] #5 Ein protokollierter 90-Sekunden-Probelauf folgt docs/DEMO-90s.md auf diesem Live-Pfad und hält fest, was bei 0:22, 0:40 und 1:12 zu sehen war.
-- [ ] #6 pnpm check ist grün.
+- [x] #1 Nach einem abgeschlossenen Lauf mit den drei Fixture-PDFs listet die Oberfläche die InspectionReports aus outbox/reports und die Übersicht zeigt 2 propose_pay und 1 hold.
+- [x] #2 Lupe und HITL folgen dem gewählten Live-Bericht; der Hold-Bericht zeigt die sichtbare IBAN und die abweichende XML-IBAN.
+- [x] #3 Ein HITL-Klick ändert nur humanStatus im Browser. Es wird nichts gesendet und nichts gezahlt.
+- [x] #4 Ohne gültige Berichte in outbox/reports wirkt die Oberfläche nicht wie eine bestandene Prüfung.
+- [x] #5 Ein protokollierter 90-Sekunden-Probelauf folgt docs/DEMO-90s.md auf diesem Live-Pfad und hält fest, was bei 0:22, 0:40 und 1:12 zu sehen war.
+- [x] #6 pnpm check ist grün.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -47,4 +47,12 @@ Nach dem Merge von PR #9 zeigt die Web-App weiter die fest importierten Dateien 
 
 <!-- SECTION:NOTES:BEGIN -->
 Commits: outbox API + App loader + empty state; DEMO-90s live path. Dry-run agent:run → 2 propose_pay / 1 hold (INV-2026-0099 IBANs as expected). pnpm check green. PR #11. Avoiding fight with demo-drop-marks (styles append-only).
+
+UI walkthrough on live outbox: 0:22 overview 2/1, 0:40 hold IBANs + Abweichung, 1:12 HITL only humanStatus. Media: media/rr-9/. Empty outbox API → missing_summary (no fake OK).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Web UI reads outbox/reports via /api/outbox. Without valid summary+rep-*.json the UI shows an empty state. DEMO-90s walked on live path; pnpm check green; PR #11. outbox/ not committed.
+<!-- SECTION:FINAL_SUMMARY:END -->
