@@ -3,6 +3,7 @@ import { dirname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin, type ResolvedConfig } from "vite";
+import { inboxUploadPlugin } from "./inbox-upload-plugin";
 import { outboxApiPlugin } from "./outbox-api-plugin";
 
 const webRoot = dirname(fileURLToPath(import.meta.url));
@@ -42,7 +43,7 @@ function pdfjsStandardFonts(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), pdfjsStandardFonts(), outboxApiPlugin(repoRoot)],
+  plugins: [react(), pdfjsStandardFonts(), outboxApiPlugin(repoRoot), inboxUploadPlugin(repoRoot)],
   server: {
     port: 5173,
     fs: { allow: [repoRoot] },

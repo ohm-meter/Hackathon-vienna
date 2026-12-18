@@ -698,3 +698,46 @@ button {
   width: 100%;
   margin-top: 0.4rem;
 }
+
+/* RR-19 */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 14, 13, 0.82);
+  border: 3px dashed rgba(255, 255, 255, 0.55);
+  font-size: 1.6rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+.drop-sub {
+  font-size: 0.9rem;
+  font-weight: 400;
+  opacity: 0.8;
+}
+.drop-notes {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 51;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.drop-note {
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  background: rgba(16, 22, 20, 0.92);
+  border-left: 3px solid #4caf7d;
+}
+.drop-note.error {
+  border-left-color: #ff5c5c;
+}

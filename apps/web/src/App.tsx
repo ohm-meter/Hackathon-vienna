@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { DropToInbox } from "./components/DropToInbox";
 import { Workbench } from "./components/Workbench";
 import {
   applyDecisions,
@@ -153,6 +154,8 @@ export function App() {
     ) : null;
 
   return (
+    <>
+    <DropToInbox />
     <Workbench
       reports={reports}
       selected={selected}
@@ -166,5 +169,6 @@ export function App() {
       meta={meta}
       notice={notice}
     />
+    </>
   );
 }
