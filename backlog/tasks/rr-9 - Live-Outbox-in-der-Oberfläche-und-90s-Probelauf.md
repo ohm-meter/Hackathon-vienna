@@ -1,9 +1,11 @@
 ---
 id: RR-9
 title: Live-Outbox in der Oberfläche und 90s-Probelauf
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@oliver'
 created_date: '2026-12-18T13:32:26Z'
+updated_date: '2026-12-18T13:33:58Z'
 labels: []
 dependencies:
   - RR-5
@@ -34,3 +36,9 @@ Nach dem Merge von PR #9 zeigt die Web-App weiter die fest importierten Dateien 
 - [ ] #5 Ein protokollierter 90-Sekunden-Probelauf folgt docs/DEMO-90s.md auf diesem Live-Pfad und hält fest, was bei 0:22, 0:40 und 1:12 zu sehen war.
 - [ ] #6 pnpm check ist grün.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Vite-Middleware: outbox/reports (summary.json + rep-*.json) unter /api/outbox bereitstellen. 2. App lädt Live-Berichte asynchron; ohne gültige Outbox leerer Zustand (kein Fake-OK). 3. Lupe/HITL am gewählten Live-Bericht; HITL nur humanStatus. 4. agent:run Dry-Run + DEMO-90s Protokoll + pnpm check. 5. PR ohne outbox/.
+<!-- SECTION:PLAN:END -->
