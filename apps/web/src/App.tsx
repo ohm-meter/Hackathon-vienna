@@ -93,8 +93,36 @@ export function App() {
     }));
   }
 
+  const meta =
+    load.status === "ready"
+      ? `Live-Outbox · ${load.summary.processed} Dateien · ${new Date(load.summary.generatedAt).toLocaleString("de-AT")}`
+      : undefined;
+
+  const notice =
+    load.status === "loading" ? (
+      <section className="outbox-state" data-testid="outbox-loading" aria-busy="true">
+        <h2>Live-Outbox</h2>
+        <p>Lade Berichte aus outbox/reports …</p>
+      </section>
+    ) : load.status === "empty" ? (
+      <section
+        className="outbox-state outbox-empty"
+        data-testid="outbox-empty"
+        data-reason={load.fail.reason}
+      >
+        <h2>Kein gültiger Lauf</h2>
+        <p>{outboxFailMessage(load.fail)}</p>
+        <p className="hint">
+          Vorbereitung:{" "}
+          <code>rm -f inbox/*.pdf && cp fixtures/invoices/*.pdf inbox/ && pnpm agent:run</code>
+        </p>
+        <p className="disclaimer">
+          Ohne Outbox-Berichte keine bestandene Prüfung — kein Fake-OK.
+        </p>
+      </section>
+    ) : null;
+
   return (
-<<<<<<< HEAD
     <Workbench
       reports={reports}
       selected={selected}
@@ -103,85 +131,9 @@ export function App() {
       onSelect={setSelectedId}
       onDecide={decide}
       onSettings={setSettings}
+      queueLabel="Berichte (outbox/reports)"
+      meta={meta}
+      notice={notice}
     />
-=======
-    <div className="app">
-      <header className="brand">
-        <p className="brand-name">Rechnung-Röntgen</p>
-        <p className="tagline">Fassungen vergleichen. Mensch entscheidet.</p>
-      </header>
-
-      {load.status === "loading" ? (
-        <section className="outbox-state" data-testid="outbox-loading" aria-busy="true">
-          <h2>Live-Outbox</h2>
-          <p>Lade Berichte aus outbox/reports …</p>
-        </section>
-      ) : null}
-
-      {load.status === "empty" ? (
-        <section
-          className="outbox-state outbox-empty"
-          data-testid="outbox-empty"
-          data-reason={load.fail.reason}
-        >
-          <h2>Kein gültiger Lauf</h2>
-          <p>{outboxFailMessage(load.fail)}</p>
-          <p className="hint">
-            Vorbereitung:{" "}
-            <code>rm -f inbox/*.pdf && cp fixtures/invoices/*.pdf inbox/ && pnpm agent:run</code>
-          </p>
-          <p className="disclaimer">
-            Ohne Outbox-Berichte keine bestandene Prüfung — kein Fake-OK.
-          </p>
-        </section>
-      ) : null}
-
-      {load.status === "ready" ? (
-        <>
-          <p className="outbox-meta" data-testid="outbox-meta">
-            Live-Outbox · {load.summary.processed} Dateien ·{" "}
-            {new Date(load.summary.generatedAt).toLocaleString("de-AT")}
-          </p>
-          <Summary reports={reports} settings={settings} />
-          <OrangeSettingsPanel value={settings} onChange={setSettings} />
-          <nav className="report-picker" aria-label="Berichte">
-            <p className="report-picker-label">Berichte (outbox/reports)</p>
-            <ul>
-              {reports.map((report) => {
-                const active = report.id === selected?.id;
-                return (
-                  <li key={report.id}>
-                    <button
-                      type="button"
-                      className={active ? "report-pick active" : "report-pick"}
-                      data-testid={`pick-${report.id}`}
-                      aria-pressed={active}
-                      onClick={() => setSelectedId(report.id)}
-                    >
-                      <span className={`verdict-chip ${report.verdict}`}>
-                        {VERDICT_LABEL[report.verdict]}
-                      </span>
-                      <span className="report-file">
-                        {report.layers.visual?.invoiceNumber ?? report.sourceFile}
-                      </span>
-                      <span className="report-human">
-                        {HUMAN_STATUS_LABEL[report.humanStatus]}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-          {selected && selectedBase ? (
-            <main className="layout">
-              <Lupe report={selectedBase} />
-              <HitlPanel report={selected} settings={settings} onDecide={decide} />
-            </main>
-          ) : null}
-        </>
-      ) : null}
-    </div>
->>>>>>> e78a8e6 (RR-9: load InspectionReports from outbox/reports in the web UI.)
   );
 }
