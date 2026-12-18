@@ -2,9 +2,20 @@
 
 Repo: https://github.com/ohm-meter/Hackathon-vienna · Plan: [PLAN.md](PLAN.md) · Tools: [TOOLS.md](TOOLS.md)
 
-**Herdr lokal / Cloud / Vibe / Codex-Limits:** [docs/HERDR-SESSIONS.md](docs/HERDR-SESSIONS.md)
+## Abgabe / 90s-Demo (zuerst)
 
-**90s-Abgabe lokal (Inbox → agent:run → UI):** [docs/DEMO-90s.md](docs/DEMO-90s.md#abgabe-lokal-copy-paste)
+Node **22**. Details: [docs/DEMO-90s.md](docs/DEMO-90s.md#abgabe-lokal-copy-paste)
+
+```bash
+pnpm install
+rm -f inbox/*.pdf && cp fixtures/invoices/*.pdf inbox/
+pnpm agent:run
+pnpm dev:web
+```
+
+→ `http://localhost:5173` · Kein Pay, kein Send.
+
+**Herdr lokal / Cloud / Vibe / Codex-Limits:** [docs/HERDR-SESSIONS.md](docs/HERDR-SESSIONS.md)
 
 ## 0. Alle (5 Minuten)
 
