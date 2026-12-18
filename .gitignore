@@ -5,6 +5,7 @@ build/
 coverage/
 .env
 .env.local
+.demo.lock
 *.log
 .DS_Store
 outbox/reports/*
