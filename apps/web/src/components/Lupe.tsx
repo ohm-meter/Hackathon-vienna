@@ -53,6 +53,10 @@ export function Lupe({ report }: { report: InspectionReport }) {
   const xmlIban = report.layers.xml?.iban ?? "—";
   const mismatch = ibansDiffer(report.layers.visual?.iban, report.layers.xml?.iban);
 
+  // Use id/createdAt — not the report object — so outbox polling cannot
+  // remount the PDF and flash the page canvas white every second.
+  const highlightNeedle = mark?.needle ?? report.layers.visual?.iban;
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -85,7 +89,7 @@ export function Lupe({ report }: { report: InspectionReport }) {
             height: fontHeight,
           });
         }
-        const highlight = findIbanRect(glyphs, mark?.needle ?? report.layers.visual?.iban);
+        const highlight = findIbanRect(glyphs, highlightNeedle);
         const center = highlight
           ? {
               x: highlight.x + highlight.width / 2,
@@ -109,7 +113,7 @@ export function Lupe({ report }: { report: InspectionReport }) {
       cancelled = true;
       void task.destroy();
     };
-  }, [report]);
+  }, [report.id, report.createdAt, highlightNeedle]);
 
   useEffect(() => {
     const src = canvasRef.current;
