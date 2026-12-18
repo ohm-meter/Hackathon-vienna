@@ -51,32 +51,132 @@ export function checkIbanMod97(iban: string | undefined): CheckResult {
   };
 }
 
+/**
+ * Is the account we would pay (the XML IBAN) the known account of this
+ * vendor? Only a VAT-id match can pass: an invoice that claims a known vendor
+ * but carries another account is the fraud we are looking for, and an IBAN
+ * that is merely "somewhere in the list" proves nothing about the issuer.
+ */
 export function checkVendorIban(
   xmlIban: string | undefined,
   vendors: Vendor[],
-  vendorName?: string,
+  vatId?: string,
 ): CheckResult {
+  const layer = "vendor" as const;
   if (!xmlIban) {
     return {
       id: "vendor-list",
       status: "not_checkable",
       evidence: "No XML IBAN",
-      layer: "vendor",
+      layer,
     };
   }
-  const match = vendors.find((v) => ibansEqual(v.iban, xmlIban));
-  if (match) {
+  const iban = normalizeIban(xmlIban);
+  const vat = vatId ? normalizeVatId(vatId) : undefined;
+  const byVat = vat
+    ? vendors.find((v) => v.vatId && normalizeVatId(v.vatId) === vat)
+    : undefined;
+  if (byVat) {
+    return ibansEqual(byVat.iban, iban)
+      ? {
+          id: "vendor-list",
+          status: "pass",
+          evidence: `XML IBAN ${iban} is the known IBAN of ${byVat.name}`,
+          layer,
+        }
+      : {
+          id: "vendor-list",
+          status: "fail",
+          evidence: `XML IBAN ${iban} is not the known IBAN of ${byVat.name} (expected ${normalizeIban(byVat.iban)})`,
+          layer,
+        };
+  }
+  const byIban = vendors.find((v) => ibansEqual(v.iban, iban));
+  if (byIban && vat && byIban.vatId) {
     return {
       id: "vendor-list",
-      status: "pass",
-      evidence: `XML IBAN listed for ${match.name}`,
-      layer: "vendor",
+      status: "fail",
+      evidence: `XML IBAN ${iban} belongs to ${byIban.name} (${normalizeVatId(byIban.vatId)}), but the invoice VAT id is ${vat}`,
+      layer,
+    };
+  }
+  if (byIban) {
+    // The account is known, but nothing ties it to the issuer of THIS
+    // invoice. Membership alone must not let a payment through.
+    return {
+      id: "vendor-list",
+      status: "not_checkable",
+      evidence: `XML IBAN ${iban} is listed for ${byIban.name}, but the invoice issuer cannot be confirmed (no matching VAT id)`,
+      layer,
     };
   }
   return {
     id: "vendor-list",
-    status: "fail",
-    evidence: `XML IBAN not in vendors.json${vendorName ? ` for ${vendorName}` : ""}`,
-    layer: "vendor",
+    status: "not_checkable",
+    evidence: `Unknown vendor${vat ? ` ${vat}` : ""}: neither VAT id nor IBAN ${iban} in vendors.json`,
+    layer,
   };
+}
+
+function normalizeVatId(vatId: string): string {
+  return vatId.replace(/[\s.\-]/g, "").toUpperCase();
+}
+
+/** mod-97 on every IBAN we have; one failing IBAN fails the check. */
+export function checkIbansMod97(
+  visualIban: string | undefined,
+  xmlIban: string | undefined,
+): CheckResult {
+  const present = [visualIban, xmlIban].filter((i): i is string => !!i);
+  if (present.length === 0) return checkIbanMod97(undefined);
+  const bad = present.filter((i) => !isValidIbanMod97(i)).map(normalizeIban);
+  const all = [...new Set(present.map(normalizeIban))];
+  return {
+    id: "iban-mod97",
+    status: bad.length ? "fail" : "pass",
+    evidence: bad.length
+      ? `IBAN ${[...new Set(bad)].join(", ")} fails ISO 13616 mod-97`
+      : `${all.join(", ")} pass${all.length === 1 ? "es" : ""} ISO 13616 mod-97`,
+    layer: "system",
+  };
+}
+
+/** An extract layer that saw more than one distinct payee IBAN. */
+export type MultipleIbansProblem = {
+  layer: "visual" | "xml";
+  code: "multiple_ibans";
+  ibans: string[];
+};
+
+/** More than one payee IBAN on a layer is a fail: we must not pick one. */
+export function checkIbanUnique(problem: MultipleIbansProblem): CheckResult {
+  const where = problem.layer === "xml" ? "embedded XML" : "visible PDF text";
+  return {
+    id: `iban-unique-${problem.layer}`,
+    status: "fail",
+    evidence: `${problem.ibans.length} different IBANs in ${where}: ${problem.ibans.join(", ")}`,
+    layer: problem.layer,
+  };
+}
+
+function normalizedVat(v: string | undefined): string | undefined {
+  return v ? normalizeVatId(v) : undefined;
+}
+
+/** Visible and XML seller VAT ids must name the same vendor. */
+export function checkVatIdTextVsXml(
+  visualVatId: string | undefined,
+  xmlVatId: string | undefined,
+): CheckResult | undefined {
+  const a = normalizedVat(visualVatId);
+  const b = normalizedVat(xmlVatId);
+  if (!a || !b) return undefined;
+  return a === b
+    ? { id: "vatid-text-vs-xml", status: "pass", evidence: `VAT ids match (${a})`, layer: "xml" }
+    : {
+        id: "vatid-text-vs-xml",
+        status: "fail",
+        evidence: `Visual VAT id ${a} ≠ XML VAT id ${b}`,
+        layer: "xml",
+      };
 }
