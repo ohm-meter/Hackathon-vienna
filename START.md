@@ -4,19 +4,12 @@ Repo: https://github.com/ohm-meter/Hackathon-vienna · Plan: [PLAN.md](PLAN.md) 
 
 ## So führt ihr die Demo aus (zuerst)
 
-Self-Serve für Team **und** Jury: **[docs/ABLAUF.md](docs/ABLAUF.md)**  
+Self-Serve für Team **und** Jury: **[docs/ABLAUF.md](docs/ABLAUF.md)** · Ein Befehl: `./scripts/demo.sh` (Stopp: Ctrl+C)  
 90s-Pitch: **[docs/DEMO-90s.md](docs/DEMO-90s.md)**
 
 ```bash
 nvm use   # Node 22
-pnpm install
-rm -f inbox/*.pdf
-cp fixtures/invoices/clean-en16931.pdf \
-   fixtures/invoices/clean-en16931-b.pdf \
-   fixtures/invoices/mismatch-iban.pdf \
-   inbox/
-pnpm agent:run
-pnpm dev:web
+./scripts/demo.sh
 ```
 
 → `http://localhost:5173` · **2 Vorschlagen / 1 Anhalten** · Hold `INV-2026-0099` · Kein Pay, kein Send.

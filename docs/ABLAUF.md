@@ -2,6 +2,7 @@
 
 Ohne Vorwissen von Clone bis Lupe. Kein Pay, kein Send. Nur erfundene Rechnungen.
 
+**Ein Befehl (nach Clone + Node 22):** `./scripts/demo.sh` — installiert, bereitet die Inbox vor, startet Orchestrator und Web-UI. Stopp: Ctrl+C.  
 **90s-Pitch (Bühne):** [DEMO-90s.md](DEMO-90s.md)
 
 ---
