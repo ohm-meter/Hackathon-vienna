@@ -1,11 +1,11 @@
 ---
 id: RR-4
 title: iban-mismatch + vendors check
-status: In Progress
+status: Done
 assignee:
   - '@balazs'
 created_date: '2026-12-18T12:04:58Z'
-updated_date: '2026-12-18T12:34:31Z'
+updated_date: '2026-12-18T13:07:25Z'
 labels: []
 dependencies:
   - RR-3
@@ -20,7 +20,7 @@ Wire checkIbanTextVsXml + vendor list + decideVerdict. Owner: Balazs.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 mismatch fixture yields hold
+- [x] #1 mismatch fixture yields hold
 - [x] #2 Snapshot-level: mismatch layers (visual IBAN ≠ xml IBAN) yield hold, clean layers from a known vendor yield propose_pay (vitest)
 - [x] #3 multiple_ibans on either layer yields a fail check and hold
 - [x] #4 A core IBAN/vendor check that is not_checkable never yields propose_pay (unverifiable instead); P1 checks such as VIES do not block
@@ -46,3 +46,9 @@ Implemented: inspectLayers + parseVendors (src/inspect.ts), checkVendorIban (VAT
 Code review (GPT code-reviewer) found 9 issues, all fixed with regression tests: VAT ids differing between layers → hold; listed IBAN without VAT identity → not_checkable (was pass); duplicate core check could yield propose_pay; text.ts missed IBANs with double spaces/hyphens/line breaks and dropped labelled invalid IBANs next to a valid one; German refs with letters read as DE IBAN (numeric-BBAN rule); xml.ts payee walk now namespace-aware, nested-safe, union with library IBAN, Set dedupe, excerpt from payee account; parse inside never-throw guard. pnpm check green, engine 61/61.
 Remaining: AC #1 (real mismatch PDF → hold) is verified in RR-3.3 once RR-2 fixtures exist.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+inspectLayers + strict decideVerdict + vendor/VAT/mod-97/unique-IBAN checks. mismatch-iban.pdf → hold, clean-en16931.pdf → propose_pay (vitest on real fixtures). Unknown vendor, missing layer or unreadable input → unverifiable, never propose_pay.
+<!-- SECTION:FINAL_SUMMARY:END -->

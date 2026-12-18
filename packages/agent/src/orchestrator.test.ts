@@ -192,6 +192,24 @@ describe("processInbox — review regressions RR-5", () => {
   });
 });
 
+describe("processInbox on the real RR-2 fixtures", () => {
+  it("clean → propose_pay, mismatch → hold, summary counts both", async () => {
+    const fixtures = join(__dirname, "../../../fixtures/invoices");
+    for (const f of ["clean-en16931.pdf", "mismatch-iban.pdf"]) {
+      await put(f, await readFile(join(fixtures, f)));
+    }
+
+    const { reports, summary } = await processInbox({ root, now: fixedNow });
+
+    expect(reports.map((r) => [r.id, r.verdict])).toEqual([
+      ["rep-clean-en16931", "propose_pay"],
+      ["rep-mismatch-iban", "hold"],
+    ]);
+    expect(reports[1]!.draftSupplierMessage).toMatch(/INV-2026-0099/);
+    expect(summary).toMatchObject({ processed: 2, propose_pay: 1, hold: 1, unverifiable: 0 });
+  });
+});
+
 describe("reportId", () => {
   it("cannot escape the output directory", () => {
     expect(reportId("../../etc/passwd.pdf")).toBe("rep-etc-passwd");

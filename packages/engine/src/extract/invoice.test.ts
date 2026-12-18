@@ -111,3 +111,27 @@ describe("extractInvoice (generated Factur-X-style PDFs)", () => {
     expect(inspectLayers({ ...r, vendors }).verdict).toBe("unverifiable");
   });
 });
+
+describe("real RR-2 fixture PDFs (fixtures/invoices)", () => {
+  const fixture = (name: string) =>
+    new Uint8Array(
+      readFileSync(join(__dirname, "../../../../fixtures/invoices", name)),
+    );
+
+  it("clean-en16931.pdf: visible IBAN = XML IBAN → propose_pay", async () => {
+    const r = await extractInvoice(fixture("clean-en16931.pdf"));
+    expect(r.notes).toEqual([]);
+    expect(r.visual?.iban).toBe(KNOWN);
+    expect(r.xml?.iban).toBe(KNOWN);
+    expect(inspectLayers({ ...r, vendors }).verdict).toBe("propose_pay");
+  });
+
+  it("mismatch-iban.pdf: visible IBAN ≠ XML IBAN → hold", async () => {
+    const r = await extractInvoice(fixture("mismatch-iban.pdf"));
+    expect(r.visual?.iban).toBe(KNOWN);
+    expect(r.xml?.iban).toBe(ATTACKER);
+    const { checks, verdict } = inspectLayers({ ...r, vendors });
+    expect(checks.find((c) => c.id === "iban-text-vs-xml")?.status).toBe("fail");
+    expect(verdict).toBe("hold");
+  });
+});

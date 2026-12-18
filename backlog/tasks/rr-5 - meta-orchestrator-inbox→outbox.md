@@ -1,11 +1,11 @@
 ---
 id: RR-5
 title: meta-orchestrator inbox→outbox
-status: In Progress
+status: Done
 assignee:
   - '@balazs'
 created_date: '2026-12-18T12:04:59Z'
-updated_date: '2026-12-18T12:45:23Z'
+updated_date: '2026-12-18T13:07:25Z'
 labels: []
 dependencies:
   - RR-3
@@ -43,3 +43,9 @@ Implemented packages/agent/src/orchestrator.ts (processInbox) + thin CLI meta.ts
 Code review (GPT code-reviewer) found 9 issues; fixed 1-7 with regression tests: second XML attachment with other IBAN → hold; "DE 12 …" IBANs and unreadable "IBAN:" labels; inbox read before clearing (missing inbox fails the run, old reports kept); 20 MiB limit; per-file fallback report; symlinked outbox refused; cleanup files-only + atomic writes, summary last. #8 (text hidden under shapes still read) documented as P0 limit in docs/ENGINE.md; #9 = real fixtures (RR-2).
 Kept In Progress until the run on the real RR-2 fixture PDFs.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+processInbox (packages/agent/src/orchestrator.ts) + CLI `pnpm agent:run`: inbox/*.pdf → validated InspectionReports (awaiting_human, draft supplier message on hold, never sent) + summary.json. Real run on RR-2 fixtures: processed 2, propose_pay 1, hold 1. Hardened after review (fallback per file, 20 MiB limit, no cleanup on inbox failure, symlink refusal, atomic writes).
+<!-- SECTION:FINAL_SUMMARY:END -->

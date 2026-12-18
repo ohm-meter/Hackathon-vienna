@@ -1,11 +1,11 @@
 ---
 id: RR-3.3
 title: 'extract: combined extractInvoice on fixture PDFs'
-status: In Progress
+status: Done
 assignee:
   - '@balazs'
 created_date: '2026-12-18T12:14:56Z'
-updated_date: '2026-12-18T12:45:23Z'
+updated_date: '2026-12-18T13:07:25Z'
 labels: []
 dependencies:
   - RR-3.1
@@ -24,8 +24,8 @@ RR-4 (IBAN checks) and RR-5 (orchestrator) need one entry point that turns a PDF
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 extractInvoice(pdfBytes) exported from @rr/engine returns { visual, xml } layer snapshots plus any extraction problems
-- [ ] #2 On clean-en16931.pdf the visual IBAN equals the xml IBAN (vitest)
-- [ ] #3 On mismatch-iban.pdf the visual IBAN differs from the xml IBAN (vitest)
+- [x] #2 On clean-en16931.pdf the visual IBAN equals the xml IBAN (vitest)
+- [x] #3 On mismatch-iban.pdf the visual IBAN differs from the xml IBAN (vitest)
 - [x] #4 pnpm check passes
 <!-- AC:END -->
 
@@ -48,3 +48,9 @@ Review notes from RR-3.1/3.2 (for the combining step):
 
 extractInvoice in src/extract/invoice.ts (exported from @rr/engine), single LayerSnapshot export, amountDue "1190.00" on both layers. Reads all embedded *.xml attachments (pdf.js) and compares their payee IBANs. Tested end-to-end on generated Factur-X-style PDFs (@rr/engine/testing, pdf-lib devDependency): clean → propose_pay, mismatch → hold, second XML attachment → hold, no XML / garbage → unverifiable. AC #2/#3 still wait for the real RR-2 fixture PDFs.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+extractInvoice(pdf) in packages/engine/src/extract/invoice.ts reads both layers (and every embedded XML attachment), never throws. Verified on the real RR-2 fixtures: clean → visual = XML IBAN, mismatch → they differ. pnpm check green (engine 74, agent 12, web 8).
+<!-- SECTION:FINAL_SUMMARY:END -->

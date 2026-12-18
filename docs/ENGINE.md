@@ -75,6 +75,10 @@ pnpm agent:run     # inbox/*.pdf → outbox/reports/
 - „Sichtbar“ heißt: Textebene des PDFs. Text, der z. B. unter einem weißen Rechteck liegt, wird trotzdem gelesen — echte Sichtprüfung bräuchte Rendering/Vision (heute gestrichen).
 - Kein VIES, keine QR-Ebene (P1).
 
-## Offen
+## Abnahme auf den Fixtures
 
-- RR-3.3 / RR-4 / RR-5: Abnahme auf den echten Fixture-PDFs aus RR-2 (`clean-en16931.pdf` → `propose_pay`, `mismatch-iban.pdf` → `hold`).
+`fixtures/invoices/clean-en16931.pdf` → `propose_pay`, `mismatch-iban.pdf` → `hold` — als vitest in Engine und Agent festgehalten. Demo:
+
+```bash
+cp fixtures/invoices/*.pdf inbox/ && pnpm agent:run
+```
